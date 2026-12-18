@@ -1,0 +1,13 @@
+data/
+out/
+logs/
+web/logs/
+node_modules/
+web/node_modules/
+web/venv/
+web/token.txt
+2fa.txt
+*.log
+.git/
+__pycache__/
+*.pyc

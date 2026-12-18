@@ -1,0 +1,692 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#0071e3"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ESign">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/icon-180.png"><link rel="icon" href="/icons/icon-192.png">
+<title>Certificat ESign</title>
+<script>(function(){try{var t=localStorage.getItem('theme')||'auto';if(t!=='auto')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--sub:#6e6e73;--line:#d2d2d7;--field:#fff;--fieldline:#d2d2d7;--blue:#0071e3;--blue-h:#0077ed;--soft:#f5f5f7;--ok:#248a3d;--err:#d70015;--warn:#b25000;--warnbg:#fff4e5;--shadow:0 2px 24px rgba(0,0,0,.06)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--sub:#a1a1a6;--line:#38383a;--field:#2c2c2e;--fieldline:#48484a;--soft:#2c2c2e;--ok:#30d158;--err:#ff453a;--warn:#ff9f0a;--warnbg:#3a2a12;--shadow:none}}
+:root[data-theme=dark]{--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--sub:#a1a1a6;--line:#38383a;--field:#2c2c2e;--fieldline:#48484a;--soft:#2c2c2e;--ok:#30d158;--err:#ff453a;--warn:#ff9f0a;--warnbg:#3a2a12;--shadow:none}
+:root[data-theme=light]{--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--sub:#6e6e73;--line:#d2d2d7;--field:#fff;--fieldline:#d2d2d7;--soft:#f5f5f7;--ok:#248a3d;--err:#d70015;--warn:#b25000;--warnbg:#fff4e5;--shadow:0 2px 24px rgba(0,0,0,.06)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.4;padding:max(20px,env(safe-area-inset-top)) 14px 48px}
+.wrap{max-width:520px;margin:0 auto}
+header{text-align:center;padding:14px 0 14px}
+.logo{width:52px;height:52px;border-radius:13px;margin-bottom:10px}
+h1{font-size:32px;line-height:1.1;font-weight:600;letter-spacing:-.02em;margin:0 0 6px}
+header p{margin:0;color:var(--sub);font-size:16px}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;background:var(--card);border-radius:14px;padding:4px;margin:0 0 14px;box-shadow:var(--shadow);scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:1 0 auto;margin:0;padding:9px 12px;border-radius:10px;background:transparent;color:var(--sub);font-size:14px;font-weight:500;width:auto}
+nav.tabs button.on{background:var(--blue);color:#fff}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border-radius:22px;padding:22px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h2{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px}
+.lead{color:var(--sub);font-size:15px;margin:0 0 14px}
+.sec-t{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);margin:22px 0 6px}
+label.f{display:block;margin-top:14px;font-size:13px;font-weight:500;color:var(--sub)}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=file],select,input:not([type]){width:100%;margin-top:6px;padding:13px 15px;border-radius:12px;border:1px solid var(--fieldline);background:var(--field);color:var(--text);font-size:17px;font-family:inherit;outline:none;-webkit-appearance:none;appearance:none}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 4px rgba(0,113,227,.18)}
+input.det{border-color:var(--ok)}
+.row{display:flex;gap:8px;align-items:flex-end}.row>*{flex:1}.row>.fix{flex:0 0 auto}
+.hint{color:var(--sub);font-size:13px;margin:6px 2px 0}.hint.good{color:var(--ok);font-weight:500}
+.chk{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:15px}
+.chk input{width:20px;height:20px;margin:0;accent-color:var(--blue)}
+button,a.btn{display:block;width:100%;text-align:center;padding:14px 20px;margin-top:16px;border-radius:980px;border:0;background:var(--blue);color:#fff;font:inherit;font-size:17px;font-weight:500;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.55}
+button.sec,a.btn.sec{background:transparent;color:var(--blue);border:1px solid var(--blue);padding:12px 18px;font-size:16px}
+button.small,a.small{width:auto;display:inline-block;padding:8px 14px;font-size:14px;margin:0}
+button.txt{background:none;color:var(--blue);margin-top:10px;padding:8px}
+button.danger{background:none;color:var(--err);border:1px solid var(--err)}
+.hide{display:none!important}
+.err{color:var(--err);font-size:15px;text-align:center;margin:4px 0 12px}
+.ok{color:var(--ok)}.big{text-align:center}
+.tick{width:60px;height:60px;border-radius:50%;background:var(--ok);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:10px}
+.spin{width:32px;height:32px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--blue);animation:r 1s linear infinite;margin:6px auto 12px}
+@keyframes r{to{transform:rotate(360deg)}}
+.code{font-size:30px;letter-spacing:.35em;text-align:center}
+.recap,.soft{background:var(--soft);border-radius:14px;padding:13px 15px;margin-top:14px;font-size:14px;color:var(--sub)}
+.recap b,.soft b{color:var(--text);font-weight:600;word-break:break-all}
+.banner{border-radius:16px;padding:14px 16px;margin-bottom:14px;font-size:15px;background:var(--card);box-shadow:var(--shadow)}
+.banner.warn{background:var(--warnbg);color:var(--warn)}.banner.exp{background:var(--warnbg);color:var(--err)}
+.banner b{font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{width:auto;margin:0;padding:6px 12px;font-size:13px;background:var(--soft);color:var(--blue);border-radius:980px}
+.chips span.x{margin-left:6px;color:var(--sub)}
+.list .it{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.list .it:first-child{border-top:0}
+.list .it .m{font-size:13px;color:var(--sub);word-break:break-all}
+.list .acts{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+.log{background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:12px;max-height:240px;overflow:auto;font-size:12px}
+.log div{padding:3px 0;border-bottom:1px dashed var(--line);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--sub);word-break:break-word}
+.log div:last-child{border-bottom:0}
+.log .fr{font-family:inherit;color:var(--err);font-weight:600;font-size:13px}
+.qr{display:block;width:220px;max-width:70%;margin:14px auto;background:#fff;border-radius:12px;padding:6px}
+details.tuto{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:4px 20px;margin-bottom:12px}
+details.tuto>summary{cursor:pointer;font-weight:500;font-size:16px;padding:14px 0;list-style:none;display:flex;justify-content:space-between}
+details.tuto>summary::-webkit-details-marker{display:none}
+details.tuto>summary:after{content:"+";color:var(--blue);font-size:22px;font-weight:300}
+details.tuto[open]>summary:after{content:"–"}
+details.tuto p,details.tuto ol{margin:0 0 14px;color:var(--sub);font-size:15px;line-height:1.5}
+details.tuto ol{padding-left:20px}details.tuto li{margin:8px 0}details.tuto b{color:var(--text)}
+code{background:var(--soft);padding:2px 6px;border-radius:6px;font-size:13px;font-family:ui-monospace,Menlo,monospace;color:var(--text)}
+pre.out{background:var(--soft);padding:12px;border-radius:12px;font-size:12px;white-space:pre-wrap;word-break:break-word;margin:12px 0 0;max-height:320px;overflow:auto}
+.kv{font-size:14px;margin-top:10px}.kv div{padding:5px 0;border-bottom:1px solid var(--line)}.kv b{font-weight:600}
+a{color:var(--blue)}
+footer{text-align:center;color:var(--sub);font-size:12px;margin-top:20px}
+.seg{display:flex;background:var(--soft);border-radius:10px;padding:3px;margin-top:8px}.seg button{flex:1;margin:0;padding:8px;background:transparent;color:var(--text);font-size:14px;border-radius:8px}.seg button.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+body.simple .expert{display:none!important}
+
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:6px 0 10px;position:sticky;top:0;background:var(--bg);z-index:5}
+.topbar .brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:17px;background:none;color:var(--text);width:auto;margin:0;padding:4px}
+.topbar .brand img{width:30px;height:30px;border-radius:8px}
+.topbar .more{width:auto;margin:0;padding:8px 14px;font-size:15px;background:var(--card);color:var(--blue);box-shadow:var(--shadow)}
+#home .hero{text-align:center;padding:10px 0 6px}
+#home .hero .logo{width:64px;height:64px}
+#home .hero h1{font-size:30px}
+#home .hero p{color:var(--sub);margin:6px 0 0;font-size:16px}
+.tstep{background:var(--card);border-radius:22px;padding:20px;box-shadow:var(--shadow);margin-top:14px;display:flex;gap:16px;align-items:flex-start}
+.tstep .num{flex:0 0 46px;height:46px;border-radius:50%;background:var(--blue);color:#fff;font-size:22px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.tstep .ic{font-size:30px;line-height:1}
+.tstep h3{margin:2px 0 4px;font-size:19px}
+.tstep p{margin:0 0 12px;color:var(--sub);font-size:15px}
+.tstep button{margin:0;width:auto;display:inline-block;padding:10px 22px;font-size:16px}
+.tstep.opt .num{background:var(--sub)}
+.prog{margin:4px 0 14px}
+.prog .lbl{display:flex;justify-content:space-between;color:var(--sub);font-size:13px;margin-bottom:6px}
+.prog .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--blue);border-radius:3px;transition:width .3s}
+.stepicon{font-size:44px;text-align:center;margin-bottom:6px}
+.wstep h2,#s2 h2{text-align:center} .wstep .lead,#s2 .lead{text-align:center}
+.nav2{display:flex;gap:10px;margin-top:4px}
+.nav2 button{margin-top:8px}
+.nav2 .back{flex:0 0 34%;background:var(--card);color:var(--blue);box-shadow:var(--shadow)}
+ol.mini{padding-left:20px;color:var(--sub);font-size:15px;margin:14px 0 4px} ol.mini li{margin:8px 0} ol.mini b{color:var(--text)}
+button.good{background:var(--ok)}
+.dicebox{display:flex;flex-direction:column;align-items:center;gap:6px;margin:8px 0 4px;color:var(--sub);font-size:14px}
+.dicebox button{width:96px;height:96px;border-radius:50%;font-size:48px;margin:0;padding:0;background:var(--soft);box-shadow:inset 0 0 0 2px var(--blue)}
+a.bigdl{font-size:20px;padding:18px}
+.minituto{text-align:left;background:var(--soft);border-radius:16px;padding:12px 16px;margin-top:18px}
+.minituto h3{margin:0;font-size:17px}
+.genextra{display:none}
+#t-gen.extras .genextra{display:block}
+#t-gen.extras details.genextra{display:block}
+#t-gen.extras .wstep,#t-gen.extras #s2,#t-gen.extras #wait,#t-gen.extras #s3,#t-gen.extras #wprog,#t-gen.extras #wnav,#t-gen.extras #msg,#t-gen.extras #cancel{display:none!important}
+.menu h4{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--sub);margin:20px 4px 6px}
+.menu .grp{background:var(--card);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.menu .mi{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;color:var(--text);border-radius:0;margin:0;padding:13px 16px;border-top:1px solid var(--line);font-weight:400}
+.menu .mi:first-child{border-top:0}
+.menu .mi .e{font-size:24px;width:32px;text-align:center}
+.menu .mi b{display:block;font-weight:500;font-size:16px}
+.menu .mi small{display:block;color:var(--sub);font-size:13px;margin-top:1px}
+.menu .mi:after{content:"›";margin-left:auto;color:var(--sub);font-size:22px}
+.toolhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.toolhead button{width:auto;margin:0;background:none;color:var(--blue);padding:6px 4px;font-size:17px}
+.toolhead h2{font-size:20px;margin:0}
+.ipa .istep{display:none}.ipa .istep.on{display:block}
+body.inwiz #banner{display:none!important}
+.err{color:var(--err);font-size:14px}
+</style></head><body><div class="wrap">
+<div class="topbar"><button class="brand" id="goHome" type="button"><img src="/icons/icon-192.png" alt="">Certificat ESign</button><button class="more" id="goMore" type="button">⚙️ Plus d'outils</button></div>
+<div id="banner" class="banner hide"></div>
+
+<div class="toolhead hide" id="toolhead"><button type="button" id="toolBack">‹ Plus d'outils</button><h2 id="toolTitle"></h2></div>
+<div id="home">
+ <div class="hero"><img class="logo" src="/icons/icon-192.png" alt=""><h1>Bienvenue 👋</h1><p>Crée ton certificat pour installer des apps avec ESign.<br>Suis les étapes, une par une.</p></div>
+ <div class="tstep"><div class="num">1</div><div><div class="ic">📱</div><h3>Récupérer l'UDID de l'iPhone</h3><p>L'UDID est le numéro unique de ton iPhone. Le site peut le récupérer tout seul.</p><button type="button" data-start="cert">Commencer</button></div></div>
+ <div class="tstep"><div class="num">2</div><div><div class="ic">🔑</div><h3>Se connecter avec ton Apple ID</h3><p>Tu écris ton email Apple et ton mot de passe, puis le code à 6 chiffres qu'Apple t'envoie.</p><button type="button" data-start="cert">Commencer</button></div></div>
+ <div class="tstep"><div class="num">3</div><div><div class="ic">📥</div><h3>Télécharger le certificat et l'importer dans ESign</h3><p>Tu télécharges un fichier zip et tu l'ajoutes dans ESign.</p><button type="button" data-start="cert">Commencer</button></div></div>
+ <div class="tstep opt"><div class="num">4</div><div><div class="ic">📲</div><h3>Signer et installer une app .ipa <small style="color:var(--sub);font-weight:400">(facultatif)</small></h3><p>Si tu veux, le site peut signer une app .ipa pour toi et l'installer sur ton iPhone.</p><button type="button" data-start="ipa">Commencer</button></div></div>
+</div>
+
+<div id="flow" class="hide">
+<nav class="tabs hide" id="tabs"><button data-t="gen" class="on">g</button><button data-t="dev">d</button><button data-t="hist">h</button><button data-t="tools">o</button><button data-t="set">s</button><button data-t="apps">a</button><button data-t="dash">b</button><button data-t="etat">e</button><button data-t="help">p</button></nav><section class="tab on" id="t-gen">
+<div class="prog" id="wprog"><div class="lbl"><span id="wlbl">Étape 1 sur 5</span><span id="wlbl2">UDID</span></div><div class="bar"><i id="wbar" style="width:20%"></i></div></div>
+<div id="s1">
+ <div class="card wstep" data-w="1">
+  <div class="stepicon">📱</div>
+  <h2>L'UDID de ton iPhone</h2><p class="lead">L'UDID est le numéro unique de ton iPhone. Le certificat ne marchera que sur cet iPhone.</p>
+  <button id="getUdid" type="button">📲 Récupérer mon UDID automatiquement</button>
+  <ol class="mini">
+   <li>Appuie sur le bouton. Safari dit « Ce site essaie de télécharger un profil » → <b>Autoriser</b>.</li>
+   <li>Ouvre <b>Réglages</b> : en haut, appuie sur <b>Profil téléchargé</b> → <b>Installer</b>.</li>
+   <li>Reviens ici et appuie sur le bouton vert ci-dessous.</li>
+  </ol>
+  <p class="hint">Si iOS écrit « Non signé », c'est normal. Tu es sur un PC ? Va dans Plus d'outils → « Profil UDID par QR code ».</p>
+  
+  <label class="f">UDID de ton iPhone<input id="udid" type="text" autocomplete="off" placeholder="UDID de l'appareil" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+  <button class="good hide" id="useDetected" type="button">✅ Utiliser l'UDID détecté</button>
+  <p class="hint" id="udidHint">Quand le profil est installé, un bouton vert « Utiliser l'UDID détecté » apparaît au-dessus (compte quelques secondes). Tu peux aussi coller l'UDID à la main.</p>
+  <label class="f hide" id="devSelWrap">Ou choisis un iPhone déjà enregistré<select id="devSel"><option value="">— choisir —</option></select></label>
+ </div>
+
+ <div class="card wstep" data-w="2">
+  <div class="stepicon">🔑</div>
+  <h2>Ton compte Apple</h2><p class="lead">Écris l'Apple ID (ton email Apple) et son mot de passe. Le mot de passe n'est jamais enregistré. Apple t'enverra ensuite un code à 6 chiffres.</p>
+  <label class="f">Apple ID<input id="appleId" type="email" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="nom@exemple.com"></label>
+ <label class="f">Mot de passe<input id="password" type="password" autocomplete="new-password" placeholder="Mot de passe Apple"></label>
+ </div>
+
+ <div class="card wstep" data-w="4">
+  <div class="stepicon">🏷️</div>
+  <h2>Le Bundle ID</h2><p class="lead">C'est le nom technique de l'app dans ESign. Le plus simple : appuie sur le 🎲, il en crée un au hasard. Tu devras mettre exactement le même dans ESign.</p>
+  <div class="dicebox"><button id="dice" type="button">🎲</button><span>Générer un Bundle ID au hasard</span></div>
+  <label class="f" style="margin-top:20px">Bundle ID</label>
+ <div class="row"><input id="bundleId" type="text" autocomplete="off" placeholder="com.exemple.app" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+ <div class="chips" id="favChips"></div>
+ <button class="txt small" id="addFav" type="button" style="margin-top:6px">☆ Ajouter ce Bundle ID aux favoris</button>
+ <p class="hint">N'utilise pas l'identifiant d'une vraie app (Apple le refuse) : garde celui du 🎲.</p>
+  <details class="tuto expert" style="margin-top:14px"><summary>Options avancées</summary>
+  <label class="f">Mot de passe du .p12 (facultatif)<input id="p12Password" type="password" autocomplete="new-password" placeholder="Vide = sans mot de passe"></label><label class="chk"><input id="force" type="checkbox"> Forcer une nouvelle connexion</label><label class="chk"><input id="revoke" type="checkbox"> Autoriser la révocation d'un ancien certificat</label><div class="soft" id="limits"></div>
+  </details>
+ </div>
+</div>
+<div id="s2" class="card hide">
+ <div class="stepicon">💬</div><h2>Le code Apple</h2><p class="lead">Apple affiche un code à 6 chiffres sur ton iPhone (ou un autre appareil Apple). Écris-le ici.</p>
+ <input id="code" class="code" inputmode="numeric" maxlength="6" placeholder="······" autocomplete="one-time-code">
+ <button id="send">Valider le code</button>
+ <button id="sms" class="sec">Pas de code ? Le recevoir par SMS</button>
+</div>
+
+<div id="wait" class="card hide big"><div class="spin"></div><h2>Création du certificat…</h2><p class="lead">Patiente, ça prend en général moins d'une minute.</p></div>
+
+<div id="s3" class="card hide big">
+ <div class="tick">✓</div><h2>C'est prêt</h2>
+ <p class="lead"><span id="p12note">Le .p12 n'a <b>pas de mot de passe</b> : laisse le champ vide dans ESign.</span><br>Profil valable jusqu'au <b id="exp"></b>.</p>
+ <a class="btn bigdl" href="/download">⬇️ Télécharger le certificat</a>
+ <a class="btn sec" id="dlAlt" href="#">Télécharger le format Sideloadly / AltStore</a>
+ <button class="sec" id="qrDlBtn">QR code pour télécharger sur l'iPhone</button>
+ <div id="qrDlBox" class="hide"><img class="qr" id="qrDl" alt="QR"><p class="hint">Lien signé, valable 15 min et utilisable une seule fois.</p></div>
+ <div class="recap" style="text-align:left"><div>UDID utilisé : <b id="usedUdid"></b></div><div>Bundle ID à mettre dans ESign : <b id="usedBundle"></b></div></div>
+ <button class="txt" id="again">Recommencer</button>
+ <button id="go" class="hide" type="button">Se connecter</button>
+
+ <div class="minituto"><h3>📥 Importer dans ESign</h3><ol class="mini">
+  <li>Ouvre le fichier téléchargé dans l'app <b>Fichiers</b>.</li>
+  <li>Appuie longuement dessus → <b>Partager</b> → <b>ESign</b>.</li>
+  <li>Dans ESign : <b>Réglages → Gestion des certificats → +</b>, choisis le fichier. Mot de passe : laisse vide (sauf si tu en as mis un).</li>
+  <li>Dans ESign, mets le <b>même Bundle ID</b> que ci-dessus.</li>
+ </ol></div>
+ <button id="toIpa" type="button">📲 Signer une app (.ipa)</button>
+</div>
+
+<div class="card genextra" id="renewCard">
+ <h2>Renouveler</h2><p class="lead" id="renewInfo">Aucun certificat généré pour l'instant.</p>
+ <div id="renewForm" class="hide">
+  <label class="f">Mot de passe Apple<input id="renewPw" type="password" autocomplete="new-password"></label>
+  <button id="renewBtn">Renouveler avec les derniers réglages</button><p class="err" id="renewMsg"></p>
+ </div>
+</div>
+
+<div class="nav2" id="wnav"><button class="back" id="wback" type="button">‹ Retour</button><button id="wnext" type="button">Suivant</button></div>
+<p id="msg" class="err"></p>
+<button id="cancel" class="sec hide">Annuler</button>
+<details class="tuto genextra"><summary>Journal en direct</summary><div class="log" id="log">(pas encore de log)</div></details>
+
+ <div class="card genextra"><h2>Mode développeur</h2><p class="lead">Si l'app installée ne s'ouvre pas : <b>Réglages → Confidentialité et sécurité → Mode développeur</b>, active-le, redémarre l'iPhone puis confirme.</p></div>
+ <div class="card genextra"><h2>Profil UDID par QR code</h2><p class="lead">Depuis le PC, scanne ce QR avec l'iPhone pour télécharger le profil qui récupère l'UDID. Lien signé, valable 15 min.</p><button class="sec" id="qrUdidBtn">Afficher le QR code</button><img class="qr hide" id="qrUdid" alt="QR"></div>
+ <div class="card genextra"><h2>Vérifier l'UDID du profil</h2><p class="lead">Avant de télécharger, vérifie que l'UDID choisi est bien dans le dernier profil généré.</p>
+  <label class="f">UDID à vérifier<input id="chkUdid" type="text" autocomplete="off" placeholder="UDID de l'appareil"></label>
+  <button class="sec" id="chkUdidBtn">Vérifier</button><p class="hint" id="chkUdidMsg"></p></div>
+
+</section>
+</div>
+<div id="more" class="hide menu"><h1 style="font-size:28px;margin:6px 4px 0">Plus d'outils</h1><h4>📜 Mes certificats</h4><div class="grp"><button class="mi" type="button" data-go="hist" data-name="Historique"><span class="e">🕘</span><span><b>Historique</b><small>Revoir et retélécharger les certificats déjà créés.</small></span></button><button class="mi" type="button" data-go="dash" data-name="Tableau de bord"><span class="e">📊</span><span><b>Tableau de bord</b><small>Voir les certificats actifs, le temps restant et les limites.</small></span></button><button class="mi" type="button" data-go="genx" data-name="Renouveler le dernier certificat"><span class="e">🔁</span><span><b>Renouveler le dernier certificat</b><small>Refaire le même certificat quand il arrive à expiration.</small></span></button></div><h4>📱 iPhone et apps</h4><div class="grp"><button class="mi" type="button" data-go="dev" data-name="Mes appareils"><span class="e">📱</span><span><b>Mes appareils</b><small>Enregistrer tes iPhone pour choisir leur UDID en un clic.</small></span></button><button class="mi" type="button" data-go="genx" data-name="Profil UDID par QR code"><span class="e">🔳</span><span><b>Profil UDID par QR code</b><small>Depuis un PC, scanner un QR avec l'iPhone pour récupérer son UDID.</small></span></button><button class="mi" type="button" data-go="genx" data-name="Vérifier l'UDID du profil"><span class="e">✅</span><span><b>Vérifier l'UDID du profil</b><small>Vérifier qu'un UDID est bien dans le dernier profil créé.</small></span></button><button class="mi" type="button" data-go="apps" data-name="Bibliothèque d'apps (.ipa)"><span class="e">📚</span><span><b>Bibliothèque d'apps (.ipa)</b><small>Voir, signer, installer ou supprimer les apps envoyées.</small></span></button><button class="mi" type="button" data-go="apps" data-name="Analyser une app"><span class="e">🧪</span><span><b>Analyser une app</b><small>Voir le nom, la version et le contenu d'une app .ipa.</small></span></button><button class="mi" type="button" data-go="apps" data-name="Signature avancée et en lot"><span class="e">📦</span><span><b>Signature avancée et en lot</b><small>Changer l'icône, la version, ajouter un dylib, signer plusieurs apps.</small></span></button><button class="mi" type="button" data-go="genx" data-name="Mode développeur"><span class="e">🧑‍💻</span><span><b>Mode développeur</b><small>Si une app installée ne s'ouvre pas, active le mode développeur.</small></span></button></div><h4>🧰 Outils de fichiers</h4><div class="grp"><button class="mi" type="button" data-go="tools" data-name="Lire un profil (.mobileprovision)"><span class="e">📄</span><span><b>Lire un profil (.mobileprovision)</b><small>Voir la date d'expiration et l'iPhone lié à un profil.</small></span></button><button class="mi" type="button" data-go="tools" data-name="Vérifier un certificat (.p12)"><span class="e">🔐</span><span><b>Vérifier un certificat (.p12)</b><small>Voir si un certificat est encore valide ou révoqué.</small></span></button><button class="mi" type="button" data-go="tools" data-name="Convertir un .p12 en PEM"><span class="e">🔄</span><span><b>Convertir un .p12 en PEM</b><small>Transformer un certificat en format texte PEM.</small></span></button><button class="mi" type="button" data-go="tools" data-name="Mot de passe d'un .p12"><span class="e">🔑</span><span><b>Mot de passe d'un .p12</b><small>Changer ou retirer le mot de passe d'un certificat.</small></span></button><button class="mi" type="button" data-go="tools" data-name="Fusionner certificat + profil"><span class="e">🗜️</span><span><b>Fusionner certificat + profil</b><small>Créer un zip ESign à partir d'un .p12 et d'un profil.</small></span></button><button class="mi" type="button" data-go="tools" data-name="Comparer deux profils"><span class="e">⚖️</span><span><b>Comparer deux profils</b><small>Voir les différences entre deux fichiers .mobileprovision.</small></span></button><button class="mi" type="button" data-go="tools" data-name="App IDs du compte Apple"><span class="e">🧾</span><span><b>App IDs du compte Apple</b><small>Lister les identifiants d'apps créés sur ton compte.</small></span></button></div><h4>⚙️ Réglages</h4><div class="grp"><button class="mi" type="button" data-go="set" data-name="Apparence"><span class="e">🎨</span><span><b>Apparence</b><small>Choisir le thème clair, sombre ou automatique.</small></span></button><button class="mi" type="button" data-go="set" data-name="Déconnexion automatique"><span class="e">⏱️</span><span><b>Déconnexion automatique</b><small>Choisir après combien de minutes le code d'accès est redemandé.</small></span></button><button class="mi" type="button" data-go="set" data-name="Mode simple / expert"><span class="e">🧑‍🔬</span><span><b>Mode simple / expert</b><small>Afficher ou masquer les options avancées.</small></span></button><button class="mi" type="button" data-go="set" data-name="Comptes et session Apple"><span class="e">👤</span><span><b>Comptes et session Apple</b><small>Voir les comptes connus et oublier la session Apple enregistrée.</small></span></button><button class="mi" type="button" data-go="set" data-name="Re-signature automatique"><span class="e">🔁</span><span><b>Re-signature automatique</b><small>Refaire le certificat tout seul tous les 6 jours.</small></span></button><button class="mi" type="button" data-go="set" data-name="Notifications sur l'iPhone"><span class="e">🔔</span><span><b>Notifications sur l'iPhone</b><small>Être prévenu sur l'iPhone avant l'expiration.</small></span></button><button class="mi" type="button" data-go="set" data-name="Notification Telegram"><span class="e">✈️</span><span><b>Notification Telegram</b><small>Recevoir une alerte Telegram avant l'expiration.</small></span></button><button class="mi" type="button" data-go="set" data-name="Sauvegarde chiffrée"><span class="e">💾</span><span><b>Sauvegarde chiffrée</b><small>Télécharger ou restaurer une sauvegarde protégée par mot de passe.</small></span></button><button class="mi" type="button" data-go="set" data-name="Changer le lien d'accès"><span class="e">🔗</span><span><b>Changer le lien d'accès</b><small>Créer un nouveau lien secret si l'ancien a fuité.</small></span></button><button class="mi" type="button" data-go="tools" data-name="QR code du site"><span class="e">🔳</span><span><b>QR code du site</b><small>Ouvrir le site sur l'iPhone en scannant un QR (contient ton accès).</small></span></button><button class="mi" type="button" data-go="genx" data-name="Journal en direct"><span class="e">📜</span><span><b>Journal en direct</b><small>Voir ce que fait le serveur pendant la création.</small></span></button></div><h4>❓ Aide</h4><div class="grp"><button class="mi" type="button" data-go="etat" data-name="État du système"><span class="e">🩺</span><span><b>État du système</b><small>Vérifier que le serveur, le lien public et Apple fonctionnent.</small></span></button><button class="mi" type="button" data-go="help" data-name="Problèmes courants"><span class="e">💡</span><span><b>Problèmes courants</b><small>Solutions si une app ne s'ouvre pas ou si un profil expire.</small></span></button></div></div>
+<div id="toolview" class="hide"><section class="tab" id="t-dev">
+ <div class="card"><h2>Mes appareils</h2><p class="lead">Enregistre tes iPhone / iPad pour les choisir en un clic.</p>
+  <div class="list" id="devList"></div>
+  <label class="f">Nom<input id="devName" type="text" autocomplete="off" placeholder="Nom de l'appareil"></label>
+  <label class="f">UDID<input id="devUdid" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <button id="devAdd">Ajouter l'appareil</button>
+  <button class="sec hide" id="devAddDetected">Ajouter l'UDID détecté automatiquement</button>
+ </div>
+ <div class="card"><h2>Bundle ID favoris</h2><div class="chips" id="favList"></div><p class="hint" id="favEmpty">Aucun favori. Ajoute-en avec « ☆ Ajouter ce Bundle ID aux favoris », à l'étape Bundle ID.</p></div>
+</section>
+<section class="tab" id="t-hist">
+ <div class="card"><h2>Historique</h2><p class="lead">Certificats générés avec cet outil.</p><div class="list" id="histList"></div></div>
+ <div class="card"><h2>Limites du compte gratuit</h2><div id="limits2" class="soft" style="margin-top:6px"></div></div>
+</section>
+<section class="tab" id="t-tools">
+ <div class="card"><h2>Lire un .mobileprovision</h2>
+  <input type="file" id="provFile" accept=".mobileprovision,application/octet-stream">
+  <button id="provBtn">Analyser</button><div id="provOut"></div></div>
+ <div class="card"><h2>Vérifier un .p12</h2>
+  <input type="file" id="p12File" accept=".p12,.pfx">
+  <label class="f">Mot de passe du .p12 (facultatif)<input id="p12Pw" type="password" autocomplete="off"></label>
+  <button id="p12Btn">Vérifier</button><div id="p12Out"></div></div>
+ <div class="card"><h2>QR code du site</h2><p class="lead">Scanne-le avec l'iPhone pour ouvrir l'outil déjà connecté. Ce QR contient ton accès : ne le partage pas.</p>
+  <button class="sec" id="qrSiteBtn">Afficher le QR code</button><img class="qr hide" id="qrSite" alt="QR du site"></div>
+ <div class="card"><h2>App IDs du compte Apple</h2>
+  <p class="lead">plumesign sait lister les App IDs mais ne sait pas les supprimer. La suppression se fait sur le site Apple Developer, avec ton compte.</p>
+  <button class="sec" id="appidsBtn">Lister mes App IDs (session enregistrée)</button>
+  <pre class="out hide" id="appidsOut"></pre>
+  <p class="hint">Supprimer : <a href="https://developer.apple.com/account/resources/identifiers/list" target="_blank" rel="noopener">developer.apple.com → Identifiers</a>. Un compte gratuit n'a pas toujours accès à cette page ; les App IDs d'un compte gratuit expirent de toute façon au bout de 7 jours.</p>
+ </div>
+
+ <div class="card expert"><h2>Convertir un .p12 en PEM</h2><input type="file" id="pemFile" accept=".p12,.pfx"><label class="f">Mot de passe du .p12 (facultatif)<input id="pemPw" type="password" autocomplete="new-password"></label><button class="sec" id="pemBtn">Convertir en PEM</button><p class="hint" id="pemMsg"></p></div>
+ <div class="card expert"><h2>Changer ou retirer le mot de passe d'un .p12</h2><input type="file" id="cpFile" accept=".p12,.pfx">
+  <label class="f">Mot de passe actuel (facultatif)<input id="cpOld" type="password" autocomplete="new-password"></label>
+  <label class="f">Nouveau mot de passe (vide = retirer)<input id="cpNew" type="password" autocomplete="new-password"></label>
+  <button class="sec" id="cpBtn">Appliquer</button><p class="hint" id="cpMsg"></p></div>
+ <div class="card expert"><h2>Fusionner un .p12 et un .mobileprovision</h2><p class="lead">Crée un zip ESign après avoir vérifié que les deux fichiers vont ensemble.</p>
+  <label class="f">cert.p12<input type="file" id="mgP12" accept=".p12,.pfx"></label><label class="f">Mot de passe du .p12 (facultatif)<input id="mgPw" type="password" autocomplete="new-password"></label>
+  <label class="f">profile.mobileprovision<input type="file" id="mgProv"></label><button class="sec" id="mgBtn">Vérifier et fusionner</button><p class="hint" id="mgMsg"></p></div>
+ <div class="card expert"><h2>Comparer deux .mobileprovision</h2><label class="f">Profil A<input type="file" id="cmpA"></label><label class="f">Profil B<input type="file" id="cmpB"></label><button class="sec" id="cmpBtn">Comparer</button><div id="cmpOut"></div></div>
+
+</section>
+<section class="tab" id="t-set">
+ <div class="card"><h2>Apparence</h2><div class="seg" id="themeSeg"><button data-v="light">Clair</button><button data-v="dark">Sombre</button><button data-v="auto">Auto</button></div></div>
+ <div class="card"><h2>Déconnexion automatique</h2><p class="lead">Après ce délai sans action, le code d'accès est redemandé.</p>
+  <label class="f">Minutes d'inactivité<input id="idleMin" type="number" min="1" max="1440" value="30"></label>
+  <button id="idleSave">Enregistrer</button>
+  <button class="sec" id="logoutBtn">Se déconnecter maintenant</button></div>
+ <div class="card"><h2>Notification Telegram</h2><p class="lead" id="tgState">Non configuré : rien n'est envoyé.</p>
+  <label class="f">Jeton du bot<input id="tgToken" type="password" autocomplete="off" placeholder="Laisse vide pour garder l'actuel"></label>
+  <label class="f">Identifiant du chat (chat_id)<input id="tgChat" type="text" autocomplete="off" placeholder="Laisse vide pour garder l'actuel"></label>
+  <label class="chk"><input id="tgEnabled" type="checkbox"> M'avertir 24 h avant l'expiration</label>
+  <button id="tgSave">Enregistrer</button>
+  <button class="sec" id="tgTest">Tester</button>
+  <button class="txt" id="tgClear">Effacer la configuration Telegram</button>
+  <p class="hint" id="tgMsg"></p></div>
+
+ <div class="card"><h2>Mode d'affichage</h2><div class="seg" id="modeSeg"><button data-v="simple">Simple</button><button data-v="expert">Expert</button></div><p class="hint">Le mode simple masque les options avancées.</p></div>
+ <div class="card"><h2>Comptes Apple</h2><p class="lead">Seuls l'email et la session sont conservés, jamais le mot de passe. Clique sur un compte pour l'utiliser dans le formulaire.</p>
+  <div class="list" id="acctList"></div>
+  <button class="sec" id="forgetBtn">Oublier la session Apple</button><p class="hint" id="forgetMsg"></p></div>
+ <div class="card"><h2>Session Apple</h2><p class="lead" id="sessState">…</p><p class="hint">La session enregistrée évite de refaire la double authentification tant qu'elle reste valide.</p></div>
+ <div class="card"><h2>Re-signature automatique</h2><p class="lead">Tous les 6 jours, si une session Apple valide est enregistrée. Le nouveau zip est envoyé sur Telegram si c'est configuré.</p>
+  <label class="chk"><input id="autoChk" type="checkbox"> Activer la re-signature automatique</label>
+  <p class="hint" id="autoState"></p><button class="sec" id="autoRun">Lancer maintenant</button></div>
+ <div class="card"><h2>Notifications sur l'iPhone</h2><p class="lead">Nécessite l'app ajoutée à l'écran d'accueil (iOS 16.4 ou plus).</p>
+  <button class="sec" id="pushOn">Activer les notifications</button><button class="sec" id="pushTest">Tester</button><p class="hint" id="pushMsg"></p></div>
+ <div class="card"><h2>Sauvegarde chiffrée</h2><p class="lead">Certificats, profils et réglages, chiffrés en AES-256 avec le mot de passe que tu choisis maintenant.</p>
+  <label class="f">Mot de passe de la sauvegarde<input id="bkPw" type="password" autocomplete="new-password"></label>
+  <button class="sec" id="bkExport">Télécharger la sauvegarde</button>
+  <label class="f">Restaurer un fichier de sauvegarde<input type="file" id="bkFile"></label>
+  <label class="f">Mot de passe de cette sauvegarde<input id="bkPw2" type="password" autocomplete="new-password"></label>
+  <button class="sec" id="bkRestore">Restaurer</button><p class="hint" id="bkMsg"></p></div>
+ <div class="card"><h2>Lien d'accès</h2><p class="lead">Génère un nouveau code. L'ancien lien et toutes les sessions ouvertes ne marcheront plus.</p>
+  <button class="danger" id="rotateBtn">Changer le lien d'accès</button><div id="rotateOut" class="hide soft"></div></div>
+
+</section>
+<section class="tab" id="t-help">
+ <details class="tuto" open><summary>« Impossible de vérifier l'app »</summary><p>Le certificat a été révoqué, ou l'iPhone n'a pas pu joindre Apple. Vérifie la connexion Internet, réinstalle l'app, et régénère le certificat s'il a expiré. Avec un compte gratuit, il faut renouveler tous les 7 jours.</p></details>
+ <details class="tuto"><summary>Profil expiré / app qui ne s'ouvre plus</summary><p>Le profil d'un compte gratuit dure 7 jours. Reviens ici : <b>Plus d'outils → Renouveler le dernier certificat</b>, puis réimporte le certificat dans ESign et re-signe l'app.</p></details>
+ <details class="tuto"><summary>Mode développeur (iOS 16 et plus)</summary><p>Réglages → Confidentialité et sécurité → Mode développeur → activer, puis redémarrer l'iPhone et confirmer. Sans ça, l'app installée ne se lance pas.</p></details>
+ <details class="tuto"><summary>Profil non approuvé</summary><p>Après l'installation d'un profil ou d'une app, va dans Réglages → Général → VPN et gestion de l'appareil, puis fais confiance au profil.</p></details>
+ <details class="tuto"><summary>ESign ne voit pas les fichiers</summary><p>Ouvre le zip dans l'app Fichiers, appuie longuement → Partager → ESign. Sinon, dans ESign, cherche « Importer » (ou « + ») et choisis le fichier.</p></details>
+ <details class="tuto"><summary>L'installation échoue après signature</summary><p>Le Bundle ID utilisé à la signature dans ESign doit être exactement celui du profil. Vérifie aussi l'UDID : le profil ne marche que pour l'appareil enregistré.</p></details>
+ <details class="tuto"><summary>Erreur 9401 / Bundle ID refusé</summary><p>Cet identifiant appartient déjà à une autre app. Utilise 🎲 pour générer un identifiant aléatoire.</p></details>
+ <details class="tuto"><summary>Limite de 3 apps / 10 App IDs</summary><p>Un compte gratuit permet 3 apps installées en même temps et 10 App IDs par période de 7 jours. Attends ou réutilise le même Bundle ID.</p></details>
+ <details class="tuto"><summary>Compte Apple verrouillé</summary><p>Va sur <a href="https://iforgot.apple.com" target="_blank" rel="noopener">iforgot.apple.com</a>, débloque le compte, puis réessaie.</p></details>
+</section>
+<section class="tab" id="t-apps"><div id="ipaWiz" class="ipa hide"></div>
+ <div class="card"><h2>Envoyer une IPA</h2><p class="lead">Jusqu'à 2 Go. Le fichier reste sur ton serveur perso.</p>
+  <input type="file" id="ipaFile" accept=".ipa">
+  <button id="ipaUp">Envoyer l'IPA</button><p class="hint" id="ipaUpMsg"></p></div>
+
+ <div class="card"><h2>Signer une IPA</h2>
+  <label class="f">IPA<select id="signIpa"><option value="">— choisir —</option></select></label>
+  <label class="f">Certificat / profil généré<select id="signCert"><option value="">— choisir —</option></select></label>
+  <div class="expert">
+  <div class="sec-t" style="margin-top:20px">Personnalisation (facultatif)</div>
+  <label class="f">Nom affiché<input id="optName" type="text" autocomplete="off" placeholder="Nom de l'app"></label>
+  <label class="f">Icône (PNG)<input type="file" id="optIcon" accept="image/png"></label>
+  <div class="row"><label class="f">Version<input id="optShort" type="text" autocomplete="off" placeholder="1.0"></label><label class="f">Build<input id="optBuild" type="text" autocomplete="off" placeholder="1"></label></div>
+  <label class="chk"><input id="optRmExt" type="checkbox" checked> Retirer les extensions (recommandé)</label>
+  <label class="chk"><input id="optRmDev" type="checkbox"> Retirer la liste des appareils compatibles (UISupportedDevices)</label>
+  <label class="f">iOS minimum<input id="optMinOS" type="text" autocomplete="off" placeholder="ex. 14.0 (vide = inchangé)"></label>
+  <div class="sec-t" style="margin-top:20px">Injection de dylib</div>
+  <input type="file" id="dylibFile" accept=".dylib,.deb">
+  <button class="sec" id="dylibUp">Envoyer le .dylib ou .deb</button>
+  <label class="f">Dylib à injecter<select id="dylibSel"><option value="">— aucun —</option></select></label>
+  <label class="f">Bundle ID pour la signature<select id="bundleMode"><option value="">Celui du profil</option><option value="custom">Un Bundle ID précis</option></select></label>
+  <input id="signBundle" type="text" autocomplete="off" placeholder="com.exemple.app" class="hide">
+  </div>
+  <button id="signBtn">Signer</button>
+  <p class="hint" id="signMsg"></p>
+  <div id="signResult" class="hide soft"></div>
+ </div>
+
+ <div class="card expert"><h2>Signature en lot</h2>
+  <p class="lead">Signe plusieurs IPA d'un coup avec le certificat choisi ci-dessus.</p>
+  <div id="batchList" class="list"></div>
+  <p class="hint">⚠️ Un profil de développement est lié à un seul Bundle ID : toutes les IPA du lot reçoivent celui du profil. Des Bundle ID différents demanderaient un profil par Bundle ID, et chaque nouveau Bundle ID compte dans la limite de 10 App IDs par semaine.</p>
+  <button id="batchBtn">Signer la sélection</button><pre class="out hide" id="batchOut"></pre></div>
+
+ <div class="card"><h2>Bibliothèque</h2><p class="lead">IPA d'origine, IPA signées, dylibs et icônes.</p><div class="list" id="libList"></div></div>
+ <div class="card" id="installCard" style="display:none"><h2>Installer sur l'iPhone</h2><div id="installBody"></div></div>
+ <div class="card"><h2>Analyser une IPA</h2><label class="f">IPA<select id="anIpa"><option value="">— choisir —</option></select></label><button class="sec" id="anBtn">Analyser</button><div id="anOut"></div></div>
+</section>
+<section class="tab" id="t-dash">
+ <div class="card"><h2>Certificats et profils actifs</h2><div class="list" id="dashActive"></div></div>
+ <div class="card"><h2>App IDs cette semaine</h2><div class="soft" id="dashLimits" style="margin-top:6px"></div></div>
+ <div class="card"><h2>Limite des 3 apps</h2><div id="dashApps"></div></div>
+ <div class="card"><h2>Appareil détecté</h2><p class="lead" id="dashDevice">Aucun appareil détecté. Utilise « Récupérer mon UDID automatiquement ».</p></div>
+ <div class="card"><h2>IPA signées</h2><div class="list" id="dashSigned"></div></div>
+ <div class="card"><h2>Refaire le certificat</h2><p class="lead">Refait le certificat avec les mêmes réglages que la dernière fois (même iPhone, même Bundle ID).</p>
+  <div id="redoNone" class="hide"><p class="hint">Rien à refaire pour l'instant : crée d'abord un certificat avec les étapes de l'accueil.</p></div>
+  <div id="redoSess" class="hide"><p class="hint">Tu es déjà connecté à Apple : pas besoin de mot de passe.</p><button id="redoBtn">Refaire maintenant</button></div>
+  <div id="redoNoSess" class="hide"><p class="hint">Tu n'es pas connecté à Apple pour le moment. Écris ton mot de passe Apple (il n'est jamais gardé) : Apple t'enverra ensuite un code à 6 chiffres.</p>
+   <label class="f">Mot de passe Apple<input id="redoPw" type="password" autocomplete="new-password"></label>
+   <button id="redoBtn2">Refaire le certificat</button></div>
+  <p class="hint" id="redoMsg"></p></div>
+ <div class="card"><h2>Export du journal</h2><div class="row"><a class="btn sec" href="/api/export/history.csv">CSV</a><a class="btn sec" href="/api/export/history.json">JSON</a></div></div>
+</section>
+<section class="tab" id="t-etat">
+ <div class="card"><h2>État du système</h2><div class="kv" id="healthOut">…</div><button class="sec" id="healthBtn">Actualiser</button></div>
+ <div class="card"><h2>Serveurs Apple Developer</h2><div id="appleOut" class="soft" style="margin-top:6px">…</div><button class="sec" id="appleBtn">Actualiser</button></div>
+</section>
+</div>
+<footer>Outil perso · le mot de passe Apple n'est jamais stocké</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);let busy=false,shown='',lastUdid=null,S=null,STT=null,curHist=null,lastP12pw='';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function show(s){['s1','s2','wait','s3'].forEach(x=>$(x).classList.toggle('hide',x!==s));$('cancel').classList.toggle('hide',!(s==='s2'||s==='wait'));shown=s;}
+async function api(p,b,m){const r=await fetch(p,{method:m||'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:(m==='GET')?undefined:JSON.stringify(b||{})});const j=await r.json().catch(()=>({}));if(r.status===401){location.reload();throw new Error('Session expirée');}if(!r.ok)throw new Error(j.error||('Erreur '+r.status));return j;}
+function msg(t){$('msg').textContent=t||'';}
+// onglets
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+b.dataset.t));if(b.dataset.t!=='gen')loadState();});
+// thème
+function setTheme(v){try{localStorage.setItem('theme',v);}catch(e){}if(v==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',v);document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
+document.querySelectorAll('#themeSeg button').forEach(b=>b.onclick=()=>setTheme(b.dataset.v));
+let th='auto';try{th=localStorage.getItem('theme')||'auto';}catch(e){}setTheme(th);
+
+$('getUdid').onclick=()=>{location.href='/udid/profile.mobileconfig';};
+$('dice').onclick=async()=>{try{const j=await api('/api/bundle/random',null,'GET');$('bundleId').value=j.bundleId;}catch(e){msg(e.message);}};
+$('addFav').onclick=async()=>{try{await api('/api/favorites',{bundleId:$('bundleId').value});await loadState();msg('');}catch(e){msg(e.message);}};
+$('devSel').onchange=()=>{if($('devSel').value){$('udid').value=$('devSel').value;}};
+$('go').onclick=async()=>{msg('');const btn=$('go');btn.disabled=true;btn.textContent='Connexion…';try{if(!$('appleId').value.trim()||!$('password').value)throw new Error('Remplis Apple ID et mot de passe.');lastP12pw=$('p12Password').value;await api('/api/start',{appleId:$('appleId').value,password:$('password').value,udid:$('udid').value,bundleId:$('bundleId').value,force:$('force').checked,revoke:$('revoke').checked,p12Password:lastP12pw});$('password').value='';show('wait');busy=true;}catch(e){msg(e.message);show('s1');}finally{btn.disabled=false;btn.textContent='Se connecter';}};
+$('renewBtn').onclick=async()=>{msg('');$('renewMsg').textContent='';try{if(!$('renewPw').value)throw new Error('Entre ton mot de passe Apple.');lastP12pw='';await api('/api/renew',{password:$('renewPw').value,revoke:$('revoke').checked});$('renewPw').value='';show('wait');busy=true;if(window.__ensureFlow)window.__ensureFlow();}catch(e){$('renewMsg').textContent=e.message;}};
+$('send').onclick=async()=>{msg('');try{await api('/api/2fa',{code:$('code').value});$('code').value='';show('wait');}catch(e){msg(e.message);}};
+$('sms').onclick=async()=>{msg('');try{await api('/api/2fa',{code:'sms'});msg('SMS demandé, entre le code reçu.');}catch(e){msg(e.message);}};
+$('cancel').onclick=()=>api('/api/cancel').catch(()=>{});
+$('again').onclick=()=>{show('s1');msg('');};
+$('udid').addEventListener('input',()=>{$('udid').classList.remove('det');});
+$('qrDlBtn').onclick=()=>{const b=$('qrDlBox');b.classList.toggle('hide');if(!b.classList.contains('hide'))$('qrDl').src='/api/qr/download.svg?id='+encodeURIComponent(curHist||'')+'&t='+Date.now();};
+$('qrSiteBtn').onclick=()=>{const i=$('qrSite');i.classList.toggle('hide');if(!i.classList.contains('hide'))i.src='/api/qr/site.svg?t='+Date.now();};
+
+function applyUdid(s){const b=$('useDetected');if(s.udid){b.classList.remove('hide');b.dataset.u=s.udid;b.dataset.i=s.udidInfo||'';}else b.classList.add('hide');}
+$('useDetected').onclick=()=>{const b=$('useDetected');$('udid').value=b.dataset.u;$('udid').classList.add('det');const h=$('udidHint');h.classList.add('good');h.textContent='✓ UDID détecté utilisé'+(b.dataset.i?' ('+b.dataset.i+')':'')+'.';$('devAddDetected').classList.remove('hide');$('devAddDetected').dataset.u=b.dataset.u;};
+
+// compte à rebours
+function fmtLeft(ms){if(ms<=0)return 'expiré';const m=Math.floor(ms/60000),d=Math.floor(m/1440),h=Math.floor((m%1440)/60),mm=m%60;return (d?d+' j ':'')+h+' h '+mm+' min';}
+function banner(){const b=$('banner');const hs=(STT&&STT.history)||[];const h=hs.find(x=>x.expires);if(!h){b.classList.add('hide');return;}
+ const left=Date.parse(h.expires)-Date.now();b.classList.remove('hide','warn','exp');
+ if(left<=0){b.classList.add('exp');b.innerHTML='⛔ Ton dernier certificat a expiré. Pour le refaire : <b>Plus d\'outils → Renouveler le dernier certificat</b>.';}
+ else{if(left<24*3600e3)b.classList.add('warn');b.innerHTML=(left<24*3600e3?'⚠️ ':'⏳ ')+'Ton certificat expire dans <b>'+fmtLeft(left)+'</b>, soit le '+esc(h.expiresParis||'')+'.'+(left<24*3600e3?' Pense à le renouveler : <b>Plus d\'outils → Renouveler</b>.':'');}}
+setInterval(banner,30000);
+
+function limitsHtml(l){if(!l)return '';return 'App IDs utilisés sur 7 jours : <b>'+l.appIdsUsed+' / '+l.appIdsMax+'</b><br>Générations sur 7 jours : <b>'+l.generations+'</b> · apps installées max : <b>'+l.appsMax+'</b><br><span style="font-size:12px">'+esc(l.note)+'</span>';}
+
+async function loadState(){try{STT=await api('/api/state',null,'GET');}catch(e){return;}
+ banner();
+ // appareils
+ const sel=$('devSel'),cur=sel.value;sel.innerHTML='<option value="">— choisir —</option>'+STT.devices.map(d=>'<option value="'+esc(d.udid)+'">'+esc(d.name)+'</option>').join('');sel.value=cur;$('devSelWrap').classList.toggle('hide',!STT.devices.length);
+ $('devList').innerHTML=STT.devices.length?STT.devices.map(d=>'<div class="it"><div><b>'+esc(d.name)+'</b><div class="m">'+esc(d.udid)+'</div></div><div class="acts"><button class="sec small" data-use="'+esc(d.udid)+'">Utiliser</button><button class="danger small" data-del="'+esc(d.id)+'">Suppr.</button></div></div>').join(''):'<p class="hint">Aucun appareil enregistré.</p>';
+ $('devList').querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{$('udid').value=b.dataset.use;document.querySelector('#tabs button[data-t=gen]').click();});
+ $('devList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{await api('/api/devices/delete',{id:b.dataset.del});loadState();});
+ // favoris
+ const chip=(f,del)=>'<button type="button" data-fav="'+esc(f)+'">'+esc(f)+(del?'<span class="x" data-unfav="'+esc(f)+'">✕</span>':'')+'</button>';
+ $('favChips').innerHTML=STT.favorites.map(f=>chip(f,false)).join('');
+ $('favList').innerHTML=STT.favorites.map(f=>chip(f,true)).join('');$('favEmpty').classList.toggle('hide',STT.favorites.length>0);
+ document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=e=>{if(e.target.dataset.unfav)return;$('bundleId').value=b.dataset.fav;document.querySelector('#tabs button[data-t=gen]').click();});
+ document.querySelectorAll('[data-unfav]').forEach(x=>x.onclick=async e=>{e.stopPropagation();await api('/api/favorites/delete',{bundleId:x.dataset.unfav});loadState();});
+ // historique
+ $('histList').innerHTML=STT.history.length?STT.history.map(h=>'<div class="it"><div><b>'+esc(h.bundleId)+'</b><div class="m">'+esc(h.dateParis)+'<br>UDID '+esc(h.udid)+'<br>Expire : '+esc(h.expiresParis||'?')+(h.hasP12Password?'<br>.p12 avec mot de passe':'')+'</div></div><div class="acts">'+(h.hasEsign?'<a class="btn sec small" href="/history/'+esc(h.id)+'/esign.zip">ESign</a>':'')+(h.hasAlt?'<a class="btn sec small" href="/history/'+esc(h.id)+'/alt.zip">Alt</a>':'')+'<button class="danger small" data-hdel="'+esc(h.id)+'">✕</button></div></div>').join(''):'<p class="hint">Aucun certificat dans l\'historique.</p>';
+ $('histList').querySelectorAll('[data-hdel]').forEach(b=>b.onclick=async()=>{if(confirm('Supprimer cette entrée et ses zips ?')){await api('/api/history/delete',{id:b.dataset.hdel});loadState();}});
+ $('limits').innerHTML=limitsHtml(STT.limits);$('limits2').innerHTML=limitsHtml(STT.limits);
+ // renouveler
+ if(STT.hasLast){$('renewInfo').innerHTML='Relance la génération avec l\'Apple ID, l\'UDID et le Bundle ID de la dernière fois. Seul le mot de passe est redemandé.';$('renewForm').classList.remove('hide');}
+ // réglages
+ $('idleMin').value=STT.settings.idleMinutes;
+ const tg=STT.settings.telegram;$('tgEnabled').checked=tg.enabled;
+ $('tgState').textContent=tg.configured?('Configuré (chat_id '+tg.chatIdMasked+')'+(tg.enabled?' · alertes activées':' · alertes désactivées')):'Non configuré : rien n\'est envoyé.';
+}
+$('devAdd').onclick=async()=>{try{await api('/api/devices',{name:$('devName').value,udid:$('devUdid').value});$('devName').value='';$('devUdid').value='';loadState();}catch(e){alert(e.message);}};
+$('devAddDetected').onclick=async()=>{const n=prompt('Nom de cet appareil :','Mon iPhone');if(!n)return;try{await api('/api/devices',{name:n,udid:$('devAddDetected').dataset.u});loadState();}catch(e){alert(e.message);}};
+$('idleSave').onclick=async()=>{try{await api('/api/settings',{idleMinutes:$('idleMin').value});alert('Enregistré.');}catch(e){alert(e.message);}};
+$('logoutBtn').onclick=async()=>{try{await fetch('/api/logout',{method:'POST',credentials:'include'});}catch(e){}location.href='/';};
+$('tgSave').onclick=async()=>{try{await api('/api/settings',{telegram:{botToken:$('tgToken').value,chatId:$('tgChat').value,enabled:$('tgEnabled').checked}});$('tgToken').value='';$('tgChat').value='';$('tgMsg').textContent='Enregistré.';loadState();}catch(e){$('tgMsg').textContent=e.message;}};
+$('tgTest').onclick=async()=>{$('tgMsg').textContent='Envoi…';try{await api('/api/telegram/test');$('tgMsg').textContent='Message de test envoyé.';}catch(e){$('tgMsg').textContent=e.message;}};
+$('tgClear').onclick=async()=>{if(!confirm('Effacer la configuration Telegram ?'))return;await api('/api/settings',{telegram:{clear:true}});loadState();};
+
+function fileB64(inp){return new Promise((res,rej)=>{const f=inp.files[0];if(!f)return rej(new Error('Choisis un fichier.'));const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f);});}
+$('provBtn').onclick=async()=>{const o=$('provOut');o.innerHTML='';try{const j=await api('/api/tools/provision',{file:await fileB64($('provFile'))});
+ o.innerHTML='<div class="kv"><div>Nom : <b>'+esc(j.name)+'</b></div><div>Team : <b>'+esc(j.team)+'</b> '+esc(j.teamName||'')+'</div><div>App ID : <b>'+esc(j.appId)+'</b></div><div>Expiration : <b>'+esc(j.expiresParis||j.expires)+'</b></div><div>Appareils ('+j.devices.length+') : <b>'+esc(j.devices.join(', '))+'</b></div><div>Droits :</div></div><pre class="out">'+esc(JSON.stringify(j.entitlements,null,1))+'</pre>';}catch(e){o.innerHTML='<p class="err">'+esc(e.message)+'</p>';}};
+$('p12Btn').onclick=async()=>{const o=$('p12Out');o.innerHTML='';try{const j=await api('/api/tools/p12',{file:await fileB64($('p12File')),password:$('p12Pw').value});
+ const oc=j.ocsp||{};const ocs=oc.status==='good'?'✓ valide (non révoqué)':oc.status==='revoked'?'⛔ révoqué':'❔ non vérifié';
+ o.innerHTML='<div class="kv"><div>Sujet : <b>'+esc(j.subject)+'</b></div><div>Émetteur : <b>'+esc(j.issuer)+'</b></div><div>Fin de validité : <b>'+esc(j.notAfterParis||j.notAfter)+'</b>'+(j.expired?' (expiré)':'')+'</div><div>Clé privée : <b>'+(j.hasPrivateKey?'présente':'absente')+'</b></div><div>Révocation : <b>'+ocs+'</b><br><span class="hint">'+esc(oc.detail||'')+'</span></div></div>';}catch(e){o.innerHTML='<p class="err">'+esc(e.message)+'</p>';}};
+$('appidsBtn').onclick=async()=>{const o=$('appidsOut');o.classList.remove('hide');o.textContent='…';try{const j=await api('/api/appids',null,'GET');o.textContent=j.ok?j.text:j.error;}catch(e){o.textContent=e.message;}};
+
+async function pollLog(){try{const r=await fetch('/api/log',{credentials:'include'});if(!r.ok)return;const j=await r.json();const L=$('log');
+ L.innerHTML=(j.lines||[]).length?j.lines.map(x=>'<div>'+esc(x.t)+(x.fr?'<div class="fr">→ '+esc(x.fr)+'</div>':'')+'</div>').join(''):'(pas encore de log)';}catch(e){}}
+async function poll(){try{const r=await fetch('/api/status',{credentials:'include'});if(r.status===401){location.reload();return;}const s=await r.json();S=s;
+ applyUdid(s);pollLog();
+ if(s.state==='need2fa'&&shown!=='s2'){show('s2');if(window.__ensureFlow)window.__ensureFlow();}
+ else if(s.state==='running'&&shown!=='wait'&&shown!=='s2')show('wait');
+ else if(s.state==='done'){if(shown!=='s3'&&(busy||shown==='wait'||shown==='s2'||shown==='')){curHist=s.histId;$('exp').textContent=s.expiresParis||'?';$('usedUdid').textContent=s.usedUdid||$('udid').value||'?';$('usedBundle').textContent=s.usedBundle||$('bundleId').value||'?';if(s.histId)$('dlAlt').href='/history/'+s.histId+'/alt.zip';$('p12note').innerHTML=lastP12pw?'Le .p12 est protégé par <b>le mot de passe que tu as choisi</b>.':'Le .p12 n\'a <b>pas de mot de passe</b> : laisse le champ vide dans ESign.';if(window.__ensureFlow&&busy)window.__ensureFlow();show('s3');busy=false;loadState();}}
+ else if(s.state==='error'&&(busy||shown==='wait'||shown==='s2')){msg(s.error||'La création a échoué.');if(window.__wizErr)window.__wizErr(s.error);show('s1');busy=false;if(window.__ensureFlow)window.__ensureFlow();}
+ else if(shown==='')show('s1');
+}catch(e){}setTimeout(poll,1500);}
+poll();loadState();setInterval(loadState,60000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
+// ================= nouvelle série =================
+function dlBlob(blob, name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);}
+async function postDownload(url, body, name, msgEl){try{const r=await fetch(url,{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(r.status===401){location.reload();return;}if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||('Erreur '+r.status));}const cd=r.headers.get('Content-Disposition')||'';const m=cd.match(/filename="([^"]+)"/);dlBlob(await r.blob(),m?m[1]:name);if(msgEl)msgEl.textContent='✓ Fichier téléchargé.';}catch(e){if(msgEl)msgEl.textContent=e.message;else alert(e.message);}}
+async function uploadRaw(url, file){const r=await fetch(url,{method:'POST',credentials:'include',headers:{'X-Filename':encodeURIComponent(file.name),'Content-Type':'application/octet-stream'},body:file});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Erreur '+r.status));return j;}
+function fmtSize(n){return n>1e9?(n/1e9).toFixed(2)+' Go':n>1e6?(n/1e6).toFixed(1)+' Mo':Math.round(n/1e3)+' Ko';}
+let LIBS={items:[],certs:[]};
+async function loadLib(){try{LIBS=await api('/api/ipa/list',null,'GET');}catch(e){return;}
+ const opts=(kinds)=>'<option value="">— choisir —</option>'+LIBS.items.filter(i=>kinds.includes(i.kind)).map(i=>'<option value="'+esc(i.id)+'">'+esc(i.name)+' ('+fmtSize(i.size)+')</option>').join('');
+ ['signIpa','anIpa'].forEach(id=>{const s=$(id),c=s.value;s.innerHTML=opts(['original','signed']);s.value=c;});
+ const ds=$('dylibSel'),dc=ds.value;ds.innerHTML='<option value="">— aucun —</option>'+LIBS.items.filter(i=>i.kind==='dylib').map(i=>'<option value="'+esc(i.id)+'">'+esc(i.name)+'</option>').join('');ds.value=dc;
+ const cs=$('signCert'),cc=cs.value;cs.innerHTML='<option value="">— choisir —</option>'+LIBS.certs.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.bundleId)+' · '+esc(c.dateParis)+(c.hasP12Password?' (avec mot de passe .p12)':'')+'</option>').join('');cs.value=cc;
+ const orig=LIBS.items.filter(i=>i.kind==='original');
+ $('batchList').innerHTML=orig.length?orig.map(i=>'<label class="chk"><input type="checkbox" data-batch="'+esc(i.id)+'"> '+esc(i.name)+'</label>').join(''):'<p class="hint">Aucune IPA envoyée.</p>';
+ const lab={original:'originale',signed:'signée',dylib:'dylib',icon:'icône'};
+ $('libList').innerHTML=LIBS.items.length?LIBS.items.map(i=>'<div class="it"><div><b>'+esc(i.name)+'</b><div class="m">'+esc(lab[i.kind]||i.kind)+' · '+fmtSize(i.size)+' · '+esc(i.dateParis)+(i.bundleId?'<br>'+esc(i.bundleId):'')+(i.changes&&i.changes.length?'<br>'+esc(i.changes.join(', ')):'')+'</div></div><div class="acts">'+(i.kind!=='icon'&&i.kind!=='dylib'?'<a class="btn sec small" href="/api/ipa/download/'+esc(i.id)+'">Téléch.</a>':'')+(i.kind==='signed'?'<button class="sec small" data-inst="'+esc(i.id)+'">Installer</button>':'')+'<button class="danger small" data-ldel="'+esc(i.id)+'">✕</button></div></div>').join(''):'<p class="hint">Bibliothèque vide.</p>';
+ $('libList').querySelectorAll('[data-ldel]').forEach(b=>b.onclick=async()=>{if(confirm('Supprimer ce fichier ?')){await api('/api/ipa/delete',{id:b.dataset.ldel});loadLib();}});
+ $('libList').querySelectorAll('[data-inst]').forEach(b=>b.onclick=()=>showInstall(b.dataset.inst));
+}
+async function showInstall(id){try{const j=await api('/api/ipa/install-link',{id});const c=$('installCard');c.style.display='block';
+ $('installBody').innerHTML='<a class="btn" href="'+esc(j.itms)+'">Installer sur l\'iPhone</a><img class="qr" src="/api/ipa/install-qr.svg?id='+encodeURIComponent(id)+'&t='+Date.now()+'" alt="QR"><p class="hint">Ouvre ce lien dans Safari sur l\'iPhone (ou scanne le QR). Valable '+j.expiresInMin+' min. L\'UDID de l\'iPhone doit être celui du profil.</p>';c.scrollIntoView({behavior:'smooth'});}catch(e){alert(e.message);}}
+$('ipaUp').onclick=async()=>{const f=$('ipaFile').files[0];if(!f){$('ipaUpMsg').textContent='Choisis un fichier .ipa.';return;}
+ $('ipaUpMsg').textContent='Envoi… (0 %)';try{const j=await new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST','/api/ipa/upload');x.setRequestHeader('X-Filename',encodeURIComponent(f.name));x.upload.onprogress=e=>{if(e.lengthComputable)$('ipaUpMsg').textContent='Envoi… ('+Math.round(e.loaded/e.total*100)+' %)';};x.onload=()=>{let d={};try{d=JSON.parse(x.responseText);}catch(_){}x.status<300?res(d):rej(new Error(d.error||('Erreur '+x.status)));};x.onerror=()=>rej(new Error('Envoi échoué.'));x.send(f);});
+ $('ipaUpMsg').textContent='✓ Envoyée : '+(j.item.name||f.name);$('ipaFile').value='';loadLib();}catch(e){$('ipaUpMsg').textContent=e.message;}};
+$('dylibUp').onclick=async()=>{const f=$('dylibFile').files[0];if(!f){alert('Choisis un .dylib ou .deb');return;}try{const j=await uploadRaw('/api/ipa/upload-dylib',f);alert('Ajouté : '+j.added.map(a=>a.name).join(', '));$('dylibFile').value='';loadLib();}catch(e){alert(e.message);}};
+$('bundleMode').onchange=()=>{$('signBundle').classList.toggle('hide',$('bundleMode').value!=='custom');};
+async function signOpts(){const o={};if($('optName').value.trim())o.name=$('optName').value.trim();if($('optShort').value.trim())o.shortVersion=$('optShort').value.trim();if($('optBuild').value.trim())o.buildVersion=$('optBuild').value.trim();
+ if($('optRmExt').checked)o.removeExtensions=true;if($('optRmDev').checked)o.removeSupportedDevices=true;if($('optMinOS').value.trim())o.minOS=$('optMinOS').value.trim();if($('dylibSel').value)o.dylibId=$('dylibSel').value;
+ const ic=$('optIcon').files[0];if(ic){const j=await uploadRaw('/api/ipa/upload-icon',ic);o.iconId=j.id;}return o;}
+$('signBtn').onclick=async()=>{const m=$('signMsg');m.textContent='';$('signResult').classList.add('hide');
+ if(!$('signIpa').value||!$('signCert').value){m.textContent='Choisis une IPA et un certificat.';return;}
+ m.textContent='Signature en cours…';$('signBtn').disabled=true;
+ try{const o=await signOpts();const body={ipaId:$('signIpa').value,histId:$('signCert').value,opts:o};if($('bundleMode').value==='custom')body.bundleId=$('signBundle').value.trim();
+  const j=await api('/api/ipa/sign',body);m.textContent='';const r=$('signResult');r.classList.remove('hide');
+  r.innerHTML='✓ Signée : <b>'+esc(j.item.name)+'</b><br>Bundle ID : <b>'+esc(j.item.bundleId)+'</b>'+(j.item.changes&&j.item.changes.length?'<br>'+esc(j.item.changes.join(', ')):'')+(j.warning?'<br><b>'+esc(j.warning)+'</b>':'')+'<div class="row" style="margin-top:10px"><a class="btn sec small" href="/api/ipa/download/'+esc(j.item.id)+'">Télécharger</a><button class="small" data-i="'+esc(j.item.id)+'">Installer</button></div>';
+  r.querySelector('[data-i]').onclick=e=>showInstall(e.target.dataset.i);loadLib();}catch(e){m.textContent=e.message;}finally{$('signBtn').disabled=false;}};
+$('batchBtn').onclick=async()=>{const ids=[...document.querySelectorAll('[data-batch]:checked')].map(x=>x.dataset.batch);if(!ids.length||!$('signCert').value){alert('Choisis des IPA et un certificat.');return;}
+ const o=$('batchOut');o.classList.remove('hide');o.textContent='Signature en cours…';try{const j=await api('/api/ipa/sign-batch',{ipaIds:ids,histId:$('signCert').value});o.textContent=j.results.map(r=>r.ok?'✓ '+r.bundleId:'✗ '+r.error).join('\n')+'\n\n'+j.note;loadLib();}catch(e){o.textContent=e.message;}};
+$('anBtn').onclick=async()=>{const o=$('anOut');if(!$('anIpa').value){o.innerHTML='<p class="err">Choisis une IPA.</p>';return;}
+ try{const j=await api('/api/ipa/analyze/'+encodeURIComponent($('anIpa').value),null,'GET');
+ o.innerHTML='<div class="kv"><div>Bundle ID : <b>'+esc(j.bundleId)+'</b></div><div>Nom : <b>'+esc(j.name)+'</b></div><div>Version : <b>'+esc(j.shortVersion)+'</b> ('+esc(j.buildVersion)+')</div><div>iOS min : <b>'+esc(j.minimumOS||'?')+'</b></div><div>Taille : <b>'+fmtSize(j.size)+'</b></div><div>Signée : <b>'+(j.signed?'oui':'non')+'</b></div><div>Frameworks ('+j.frameworks.length+') : <b>'+esc(j.frameworks.join(', ')||'aucun')+'</b></div><div>Extensions ('+(j.extensions.length+j.watch.length)+') : <b>'+esc(j.extensions.concat(j.watch).join(', ')||'aucune')+'</b></div><div>Droits :</div></div><pre class="out">'+esc(JSON.stringify(j.entitlements,null,1))+'</pre>';}catch(e){o.innerHTML='<p class="err">'+esc(e.message)+'</p>';}};
+
+// tableau de bord
+function fmtRem(ms){if(ms<=0)return 'expiré';const h=Math.floor(ms/3600e3),d=Math.floor(h/24);return (d?d+' j ':'')+(h%24)+' h';}
+async function loadDash(){let d;try{d=await api('/api/dashboard',null,'GET');}catch(e){return;}
+ $('dashActive').innerHTML=d.active.length?d.active.map(a=>'<div class="it"><div><b>'+esc(a.bundleId)+'</b><div class="m">UDID '+esc(a.udid)+'<br>Expire : '+esc(a.expiresParis)+'</div></div><div class="acts"><b>'+fmtRem(a.remainingMs)+'</b></div></div>').join(''):'<p class="hint">Aucun profil actif.</p>';
+ const l=d.limits;$('dashLimits').innerHTML='Utilisés : <b>'+l.used+' / '+l.max+'</b> · restants : <b>'+l.remaining+'</b>'+(l.nextReleaseParis?'<br>Prochaine libération : <b>'+esc(l.nextReleaseParis)+'</b>':'')+'<br><span style="font-size:12px">Calculé à partir de l\'historique local'+(l.apple?' ; Apple en liste '+l.apple.count:'')+'.</span>';
+ const ap=d.apps;$('dashApps').innerHTML='<div class="soft" style="margin-top:6px">Apps signées encore valides : <b>'+ap.count+'</b> (max '+ap.max+' installées en même temps avec un compte gratuit)</div><div class="list">'+ap.active.map(a=>'<div class="it"><div><b>'+esc(a.bundleId)+'</b><div class="m">Expire : '+esc(a.expiresParis)+'</div></div></div>').join('')+'</div>'+(ap.suggestion?'<p class="hint">Suggestion : remplace <b>'+esc(ap.suggestion.bundleId)+'</b>, la plus ancienne.</p>':'');
+ if(d.detectedDevice)$('dashDevice').textContent='Modèle : '+(d.detectedDevice.product||'?')+' · iOS (build) : '+(d.detectedDevice.version||'?');
+ $('dashSigned').innerHTML=d.signed.length?d.signed.map(s=>'<div class="it"><div><b>'+esc(s.name)+'</b><div class="m">'+esc(s.bundleId||'')+(s.expiresParis?'<br>Profil jusqu\'au '+esc(s.expiresParis):'')+'</div></div></div>').join(''):'<p class="hint">Aucune IPA signée.</p>';
+ try{const a=await api('/api/accounts',null,'GET');
+  const hl=!!(STT&&STT.hasLast);$('redoNone').classList.toggle('hide',hl);$('redoSess').classList.toggle('hide',!(hl&&a.anySession));$('redoNoSess').classList.toggle('hide',!(hl&&!a.anySession));
+  $('acctList').innerHTML=a.accounts.length?a.accounts.map(x=>'<div class="it"><div><b>'+esc(x.email)+'</b><div class="m">'+(x.session?'session enregistrée':'pas de session')+'</div></div><div class="acts"><button class="sec small" data-acc="'+esc(x.email)+'">Utiliser</button></div></div>').join(''):'<p class="hint">Aucun compte connu.</p>';
+  $('acctList').querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{$('appleId').value=b.dataset.acc;document.querySelector('#tabs button[data-t=gen]').click();});
+  $('sessState').textContent=a.anySession?'Une session Apple est enregistrée sur le serveur.':'Aucune session Apple enregistrée : à la prochaine création, Apple demandera le mot de passe puis un code.';}catch(e){}
+}
+$('redoBtn').onclick=async()=>{if(!confirm('Refaire le certificat maintenant ?'))return;$('redoMsg').textContent='En cours…';try{const j=await api('/api/auto/run');$('redoMsg').textContent=j.ok?'✓ Certificat refait. Va dans Plus d\'outils → Historique pour télécharger le zip.':'✗ '+(j.error||'Échec');loadDash();loadState();}catch(e){$('redoMsg').textContent=e.message;}};
+$('redoBtn2').onclick=async()=>{msg('');try{if(!$('redoPw').value)throw new Error('Entre ton mot de passe Apple.');await api('/api/renew',{password:$('redoPw').value});$('redoPw').value='';show('wait');busy=true;if(window.__ensureFlow)window.__ensureFlow();}catch(e){$('redoMsg').textContent=e.message;}};
+$('forgetBtn').onclick=async()=>{if(!confirm('Oublier la session Apple enregistrée ? Il faudra refaire la double authentification.'))return;try{await api('/api/accounts/forget',{all:false});$('forgetMsg').textContent='Session oubliée.';loadDash();}catch(e){$('forgetMsg').textContent=e.message;}};
+
+// état
+async function loadHealth(){try{const h=await api('/api/health',null,'GET');const yn=b=>b?'✓ oui':'✗ non';
+ $('healthOut').innerHTML='<div>Serveur : <b>'+yn(h.server.ok)+'</b> (actif depuis '+Math.round(h.server.uptimeSec/60)+' min)</div><div>Tunnel public : <b>'+yn(h.tunnel.ok)+'</b>'+(h.tunnel.status?' (HTTP '+h.tunnel.status+')':'')+'</div><div>Watchdog : <b>'+yn(h.watchdog)+'</b></div><div>Session Apple : <b>'+yn(h.appleSession)+'</b></div><div>Telegram : <b>'+(h.telegram.configured?(h.telegram.botRunning?'configuré, bot actif':'configuré'):'non configuré')+'</b></div><div>Notifications push : <b>'+h.push.subscriptions+'</b> appareil(s)</div><div>Disque libre : <b>'+(h.disk?h.disk.freeGo+' Go / '+h.disk.totalGo+' Go':'?')+'</b></div><div>Re-signature auto : <b>'+(h.autoResign.enabled?'activée':'désactivée')+'</b>'+(h.autoResign.last?' · dernier : '+esc(h.autoResign.last.result):'')+'</div>';}catch(e){$('healthOut').textContent=e.message;}
+ try{const a=await api('/api/apple-status',null,'GET');if(a.ok){$('appleOut').innerHTML=a.services.map(s=>'<div>'+esc(s.name)+' : <b>'+(s.events.length?esc(s.events.join(' ; ')):'✓ OK')+'</b></div>').join('');}else $('appleOut').textContent=a.error||'Indisponible';}catch(e){$('appleOut').textContent='Indisponible';}}
+$('healthBtn').onclick=loadHealth;$('appleBtn').onclick=loadHealth;
+
+// mode simple / expert
+function setMode(v){try{localStorage.setItem('mode',v);}catch(e){}document.body.classList.toggle('simple',v==='simple');document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
+let md='expert';try{md=localStorage.getItem('mode')||'expert';}catch(e){}setMode(md);
+
+// réglages extra
+$('autoChk').onchange=async()=>{try{await api('/api/settings/auto',{enabled:$('autoChk').checked});}catch(e){alert(e.message);}};
+$('autoRun').onclick=async()=>{$('autoState').textContent='En cours…';try{const j=await api('/api/auto/run');$('autoState').textContent=j.ok?'✓ Fait.':'✗ '+(j.error||'Échec');}catch(e){$('autoState').textContent=e.message;}};
+$('rotateBtn').onclick=async()=>{if(!confirm('Changer le lien d\'accès ? L\'ancien lien ne marchera plus.'))return;try{const r=await fetch('/api/access/rotate',{method:'POST',credentials:'include'});const j=await r.json();const o=$('rotateOut');o.classList.remove('hide');o.innerHTML='Nouveau lien (affiché une seule fois, copie-le) :<br><b style="word-break:break-all">'+esc(j.link)+'</b>';}catch(e){alert(e.message);}};
+$('bkExport').onclick=()=>{if($('bkPw').value.length<6){$('bkMsg').textContent='Mot de passe d\'au moins 6 caractères.';return;}postDownload('/api/backup/export',{password:$('bkPw').value},'sauvegarde-esign.enc',$('bkMsg'));};
+$('bkRestore').onclick=async()=>{try{const f=$('bkFile').files[0];if(!f)throw new Error('Choisis un fichier.');if(!confirm('Restaurer remplace les réglages et l\'historique actuels. Continuer ?'))return;const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f);});await api('/api/backup/restore',{file:b64,password:$('bkPw2').value});$('bkMsg').textContent='✓ Restauré.';loadState();}catch(e){$('bkMsg').textContent=e.message;}};
+
+// push
+function b64ToU8(s){const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)));}
+$('pushOn').onclick=async()=>{try{if(!('serviceWorker' in navigator)||!('PushManager' in window))throw new Error('Notifications push non prises en charge ici. Sur iPhone, ajoute d\'abord l\'app à l\'écran d\'accueil.');
+ const perm=await Notification.requestPermission();if(perm!=='granted')throw new Error('Autorisation refusée.');
+ const reg=await navigator.serviceWorker.ready;const k=(await api('/api/push/key',null,'GET')).key;
+ const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(k)});
+ await api('/api/push/subscribe',{subscription:sub.toJSON()});$('pushMsg').textContent='✓ Notifications activées.';}catch(e){$('pushMsg').textContent=e.message;}};
+$('pushTest').onclick=async()=>{try{const j=await api('/api/push/test');$('pushMsg').textContent='Envoyé : '+j.sent+' · échecs : '+j.failed;}catch(e){$('pushMsg').textContent=e.message;}};
+
+// outils fichiers
+$('pemBtn').onclick=async()=>{try{await postDownload('/api/tools/p12-to-pem',{file:await fileB64($('pemFile')),password:$('pemPw').value},'cert-et-cle.pem',$('pemMsg'));}catch(e){$('pemMsg').textContent=e.message;}};
+$('cpBtn').onclick=async()=>{try{await postDownload('/api/tools/p12-password',{file:await fileB64($('cpFile')),password:$('cpOld').value,newPassword:$('cpNew').value},'cert.p12',$('cpMsg'));}catch(e){$('cpMsg').textContent=e.message;}};
+$('mgBtn').onclick=async()=>{try{await postDownload('/api/tools/merge',{p12:await fileB64($('mgP12')),prov:await fileB64($('mgProv')),password:$('mgPw').value},'esign-fusion.zip',$('mgMsg'));}catch(e){$('mgMsg').textContent=e.message;}};
+$('cmpBtn').onclick=async()=>{const o=$('cmpOut');try{const j=await api('/api/tools/compare',{a:await fileB64($('cmpA')),b:await fileB64($('cmpB'))});
+ o.innerHTML='<div class="kv"><div>Team : <b>'+esc(j.a.team)+'</b> / <b>'+esc(j.b.team)+'</b> '+(j.sameTeam?'(identique)':'(différent)')+'</div><div>App ID : <b>'+esc(j.a.appId)+'</b> / <b>'+esc(j.b.appId)+'</b></div><div>Expiration : <b>'+esc(j.a.expires)+'</b> / <b>'+esc(j.b.expires)+'</b></div><div>Appareils communs : <b>'+j.devices.common.length+'</b> · seulement A : <b>'+esc(j.devices.onlyA.join(', ')||'—')+'</b> · seulement B : <b>'+esc(j.devices.onlyB.join(', ')||'—')+'</b></div></div><pre class="out">'+esc(j.entitlements.map(e=>(e.same?'= ':'≠ ')+e.key).join('\n'))+'</pre>';}catch(e){o.innerHTML='<p class="err">'+esc(e.message)+'</p>';}};
+
+// générer extra
+$('qrUdidBtn').onclick=()=>{const i=$('qrUdid');i.classList.toggle('hide');if(!i.classList.contains('hide'))i.src='/api/qr/udid-profile.svg?t='+Date.now();};
+$('chkUdidBtn').onclick=async()=>{try{const j=await api('/api/profile/check-udid',{udid:$('chkUdid').value});$('chkUdidMsg').textContent=j.ok?'✓ Cet UDID est bien dans le profil.':'✗ Cet UDID n\'est PAS dans le profil.';}catch(e){$('chkUdidMsg').textContent=e.message;}};
+
+// chargements selon onglet
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.t;if(t==='apps')loadLib();if(t==='dash')loadDash();if(t==='etat')loadHealth();if(t==='set'){api('/api/health',null,'GET').then(h=>{$('autoChk').checked=!!h.autoResign.enabled;}).catch(()=>{});}}));
+
+
+// ================= refonte : accueil, parcours guidé, plus d'outils =================
+(function(){
+const views={home:$('home'),flow:$('flow'),more:$('more'),tool:$('toolview')};
+let view='home', w=1, ipaMode=false;
+function setView(v){view=v;document.body.classList.toggle('inwiz',v==='flow');for(const k in views)views[k].classList.toggle('hide',!(k===v||(v==='toolx'&&k==='flow')));$('goMore').classList.toggle('hide',v==='more');window.scrollTo(0,0);}
+const STEPS={1:'UDID',2:'Compte Apple',3:'Code Apple',4:'Bundle ID',5:'Création',6:'Terminé'};
+const NUM={1:1,2:2,4:3,3:4,5:5,6:6};
+function curStep(){if(shown==='s2')return 3;if(shown==='wait')return 5;if(shown==='s3')return 6;return w;}
+function renderW(){
+ const st=curStep();
+ document.querySelectorAll('#s1 .wstep').forEach(d=>d.classList.toggle('hide',!(shown==='s1'&&+d.dataset.w===w)));
+ const n=Math.min(NUM[st],5);$('wlbl').textContent='Étape '+n+' sur 5';$('wlbl2').textContent=STEPS[st];$('wbar').style.width=(st>=6?100:n*20)+'%';
+ const nav=$('wnav');nav.classList.toggle('hide',!(shown==='s1'));
+ $('wnext').textContent=(w===4?'Créer mon certificat':'Suivant');
+ $('wback').textContent=(w===1?'‹ Accueil':'‹ Retour');
+}
+const _show=show;show=function(s){_show(s);if(s==='s1'&&w===3)w=2;renderW();};
+$('wnext').onclick=()=>{msg('');
+ if(w===1){const u=$('udid').value.trim();if(!u){msg('Il manque l\'UDID. Appuie sur « Récupérer mon UDID automatiquement », ou colle-le dans le champ.');return;}w=2;}
+ else if(w===2){if(!$('appleId').value.trim()||!$('password').value){msg('Écris ton Apple ID (ton email Apple) et ton mot de passe.');return;}w=4;}
+ else if(w===4){if(!$('bundleId').value.trim()){msg('Il manque le Bundle ID. Appuie sur le 🎲 pour en créer un.');return;}if(!$('password').value){w=2;renderW();msg('Retape ton mot de passe Apple (il n\'est jamais gardé), puis reviens créer le certificat.');window.scrollTo(0,0);return;}w=3;$('go').click();renderW();return;}
+ renderW();window.scrollTo(0,0);};
+$('wback').onclick=()=>{msg('');if(w===1){setView('home');return;}if(w===2)w=1;else if(w===4)w=2;renderW();};
+$('again').addEventListener('click',()=>{w=1;renderW();});
+$('goHome').onclick=()=>{$('toolhead').classList.add('hide');setView('home');};
+$('goMore').onclick=()=>{$('toolhead').classList.add('hide');setView('more');};
+document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{if(b.dataset.start==='ipa'){openIpa();}else{startCert();}});
+function startCert(){ipaMode=false;$('toolhead').classList.add('hide');$('t-gen').classList.remove('extras');document.querySelector('#tabs button[data-t=gen]').click();setView('flow');if(shown==='s1'||shown===''){w=1;}renderW();}
+window.__ensureFlow=function(){if($('flow').classList.contains('hide')||$('t-gen').classList.contains('extras'))startCert();};
+window.__wizErr=function(m){m=String(m||'');w=/Bundle ID|9401/i.test(m)?4:/UDID|appareil/i.test(m)?1:2;};
+$('toIpa').onclick=()=>openIpa();
+
+// Plus d'outils
+const tg=$('t-gen');
+function extrasOf(){return [...tg.querySelectorAll('.genextra')];}
+function showTool(tab,name){
+ toCards();ipaMode=false;$('ipaWiz').classList.add('hide');[...$('t-apps').children].forEach(c=>{if(c.id!=='ipaWiz')c.style.display='';});
+ document.querySelector('#tabs button[data-t='+(tab==='genx'?'gen':tab)+']').click();
+ document.querySelectorAll('#toolview .tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+tab));
+ tg.classList.toggle('extras',tab==='genx');
+ if(tab==='genx'){tg.classList.add('on');document.querySelectorAll('#toolview .tab').forEach(t=>{if(t!==tg)t.classList.remove('on');});}
+ // show only the card matching the tool name when several cards
+ const sec=tab==='genx'?tg:$('t-'+tab);
+ const cards=[...(tab==='genx'?extrasOf():sec.children)].filter(c=>c.classList&&(c.classList.contains('card')||c.classList.contains('tuto')));
+ const key={'Renouveler le dernier certificat':'renewCard','Profil UDID par QR code':'Profil UDID','Vérifier l\'UDID du profil':'Vérifier l\'UDID','Mode développeur':'Mode développeur','Journal en direct':'Journal'}[name];
+ cards.forEach(c=>{
+  let match=true;
+  if(tab==='genx'){match=key==='renewCard'?c.id==='renewCard':(c.textContent.indexOf(key||'\u0000')>=0&&c.id!=='renewCard');}
+  else if(['tools','set','apps','dash'].includes(tab)){const h=c.querySelector('h2');const t=h?h.textContent:'';match=cardMatch(name,t,c);}
+  c.style.display=match?'':'none';
+ });
+ if(tab==='apps'){cards.forEach(c=>{});}
+ if(name==='Journal en direct'){const d=tg.querySelector('details.genextra');if(d)d.open=true;}
+  $('toolTitle').textContent=name;$('toolhead').classList.remove('hide');
+ setView(tab==='genx'?'toolx':'tool');
+}
+function cardMatch(name,t,c){
+ const M={'Lire un profil (.mobileprovision)':['Lire un .mobileprovision'],'Vérifier un certificat (.p12)':['Vérifier un .p12'],'Convertir un .p12 en PEM':['Convertir un .p12 en PEM'],'Mot de passe d\'un .p12':['Changer ou retirer le mot de passe'],'Fusionner certificat + profil':['Fusionner un .p12'],'Comparer deux profils':['Comparer deux .mobileprovision'],'App IDs du compte Apple':['App IDs du compte'],'QR code du site':['QR code du site'],
+ 'Apparence':['Apparence'],'Déconnexion automatique':['Déconnexion automatique'],'Mode simple / expert':['Mode d\'affichage'],'Comptes et session Apple':['Comptes Apple','Session Apple'],'Re-signature automatique':['Re-signature automatique'],'Notifications sur l\'iPhone':['Notifications sur l\'iPhone'],'Notification Telegram':['Notification Telegram'],'Sauvegarde chiffrée':['Sauvegarde chiffrée'],'Changer le lien d\'accès':['Lien d\'accès'],
+ 'Bibliothèque d\'apps (.ipa)':['Bibliothèque','Installer sur l\'iPhone','Envoyer une IPA'],'Analyser une app':['Analyser une IPA'],'Signature avancée et en lot':['Signer une IPA','Signature en lot','Envoyer une IPA']};
+ if(!M[name])return true; if(c.id==='installCard')return false; return M[name].some(x=>t.indexOf(x)>=0);
+}
+document.querySelectorAll('.menu .mi').forEach(b=>b.onclick=()=>showTool(b.dataset.go,b.dataset.name));
+$('toolBack').onclick=()=>{$('toolhead').classList.add('hide');setView('more');};
+// existing code switches to gen tab: bring user to the flow
+document.querySelectorAll('#tabs button[data-t=gen]').forEach(b=>b.addEventListener('click',()=>{}));
+
+// ---- parcours IPA simple ----
+const wiz=$('ipaWiz');
+wiz.innerHTML='<div class="prog"><div class="lbl"><span id="ilbl">Étape 1 sur 4</span><span id="ilbl2">Envoyer l\'app</span></div><div class="bar"><i id="ibar" style="width:25%"></i></div></div>'
+ +'<div class="card istep" data-i="1"><div class="stepicon">📦</div><h2 style="text-align:center">Envoie ton app (.ipa)</h2><p class="lead" style="text-align:center">Choisis le fichier .ipa de l\'app que tu veux installer.</p><div id="slotUp"></div><div id="slotLib"></div></div>'
+ +'<div class="card istep" data-i="2"><div class="stepicon">✏️</div><h2 style="text-align:center">Options</h2><p class="lead" style="text-align:center">Tu peux laisser tel quel et appuyer sur Suivant.</p><div id="slotSel"></div><div id="slotOpts"></div></div>'
+ +'<div class="card istep" data-i="3"><div class="stepicon">✍️</div><h2 style="text-align:center">Signer l\'app</h2><p class="lead" style="text-align:center">Le site signe ton app avec ton certificat. Ça prend quelques secondes.</p><div id="slotSign"></div></div>'
+ +'<div class="card istep" data-i="4"><div class="stepicon">🎉</div><h2 style="text-align:center">C\'est signé !</h2><p class="lead" style="text-align:center">Appuie sur Installer pour mettre l\'app sur ton iPhone, ou sur Télécharger.</p><div id="slotRes"></div><div id="slotInst"></div></div>'
+ +'<div class="nav2"><button class="back" id="iback" type="button">‹ Retour</button><button id="inext" type="button">Suivant</button></div>';
+let ipaStep=1, uploadedId=null;
+// move existing controls into the wizard (listeners stay attached)
+const apps=$('t-apps');
+const upCard=$('ipaFile').closest('.card'), signCard=$('signBtn').closest('.card');
+const moved=[];let inWiz=false;
+function mv(el,to){moved.push([el,el.parentNode,el.nextSibling]);to.appendChild(el);}
+const selWrap=document.createElement('div');const selLabs={};
+[['signIpa','App à signer'],['signCert','Certificat à utiliser']].forEach(([id,l])=>{const lab=document.createElement('label');lab.className='f';lab.textContent=l;selLabs[id]=lab;selWrap.appendChild(lab);});
+$('slotSel').appendChild(selWrap);
+const libHint=document.createElement('p');libHint.className='hint';libHint.id='ipaLibHint';$('slotUp').appendChild(libHint);
+// les mêmes champs servent au parcours guidé ET aux outils : on les déplace dans le parcours, puis on les remet en place
+function toWizard(){if(inWiz)return;inWiz=true;moved.length=0;
+ mv($('ipaFile'),$('slotUp'));mv($('ipaUp'),$('slotUp'));mv($('ipaUpMsg'),$('slotUp'));
+ mv($('signIpa'),selLabs.signIpa);mv($('signCert'),selLabs.signCert);
+ mv($('optName').closest('label'),$('slotOpts'));mv($('optRmExt').closest('label'),$('slotOpts'));
+ mv($('signBtn'),$('slotSign'));mv($('signMsg'),$('slotSign'));mv($('signResult'),$('slotRes'));mv($('installCard'),$('slotInst'));
+ $('signBtn').textContent='Signer l\'app';$('ipaUp').textContent='Envoyer l\'app';}
+function toCards(){if(!inWiz)return;inWiz=false;for(let i=moved.length-1;i>=0;i--){const[el,par,nx]=moved[i];par.insertBefore(el,nx&&nx.parentNode===par?nx:null);}moved.length=0;$('signBtn').textContent='Signer';$('ipaUp').textContent='Envoyer l\'IPA';}
+function renderI(){wiz.querySelectorAll('.istep').forEach(d=>d.classList.toggle('on',+d.dataset.i===ipaStep));const L={1:'Envoyer l\'app',2:'Options',3:'Signer',4:'Installer'};$('ilbl').textContent='Étape '+ipaStep+' sur 4';$('ilbl2').textContent=L[ipaStep];$('ibar').style.width=(ipaStep*25)+'%';$('inext').classList.toggle('hide',ipaStep>=3);$('inext').textContent='Suivant';$('iback').textContent=ipaStep===1?'‹ Accueil':'‹ Retour';}
+$('ipaUp').addEventListener('click',()=>{});
+// detect upload success
+new MutationObserver(()=>{if($('ipaUpMsg').textContent.indexOf('✓')===0){setTimeout(()=>{loadLib().then(()=>{const o=LIBS.items.filter(i=>i.kind==='original');if(o.length)$('signIpa').value=o[o.length-1].id;});},300);}}).observe($('ipaUpMsg'),{childList:true,characterData:true,subtree:true});
+new MutationObserver(()=>{if(!$('signResult').classList.contains('hide')&&ipaMode){ipaStep=4;renderI();}}).observe($('signResult'),{attributes:true,attributeFilter:['class']});
+$('inext').onclick=()=>{if(ipaStep===1){if(!$('signIpa').value){ if(!LIBS.items.some(i=>i.kind==='original')){alert('Envoie d\'abord un fichier .ipa.');return;} $('signIpa').value=LIBS.items.filter(i=>i.kind==='original').slice(-1)[0].id;} ipaStep=2;}
+ else if(ipaStep===2){if(!$('signCert').value){alert('Choisis le certificat à utiliser. S\'il n\'y en a pas, crée-en un d\'abord depuis l\'accueil (étape 1).');return;}ipaStep=3;}
+ renderI();window.scrollTo(0,0);};
+$('iback').onclick=()=>{if(ipaStep===1){setView('home');return;}ipaStep--;renderI();};
+async function openIpa(){toWizard();ipaMode=true;document.querySelector('#tabs button[data-t=apps]').click();
+ document.querySelectorAll('#toolview .tab').forEach(t=>t.classList.toggle('on',t.id==='t-apps'));
+ [...apps.children].forEach(c=>{if(c.id!=='ipaWiz')c.style.display='none';});
+ wiz.classList.remove('hide');$('toolhead').classList.add('hide');
+ $('signResult').classList.add('hide');$('installCard').style.display='none';$('signMsg').textContent='';
+ await loadLib();
+ ipaStep=1;renderI();setView('tool');}
+
+setView('home');
+// resume if a job is running
+setTimeout(()=>{if(shown==='s2'||shown==='wait'||shown==='s3'){startCert();}},2500);
+renderW();
+})();
+</script></body></html>

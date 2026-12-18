@@ -1,0 +1,8 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><title>Accès privé</title>
+<style>:root{--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--sub:#6e6e73;--line:#d2d2d7;--field:#fff}@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--sub:#a1a1a6;--line:#48484a;--field:#2c2c2e}}
+*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;-webkit-font-smoothing:antialiased}
+form{background:var(--card);padding:32px 26px;border-radius:22px;width:90%;max-width:360px;text-align:center;box-shadow:0 2px 24px rgba(0,0,0,.06)}
+h2{font-size:24px;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}p.s{color:var(--sub);margin:0 0 18px;font-size:15px}
+input{width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--text);font-size:17px;outline:none}input:focus{border-color:#0071e3;box-shadow:0 0 0 4px rgba(0,113,227,.18)}
+button{width:100%;margin-top:14px;padding:14px;border-radius:980px;border:0;background:#0071e3;color:#fff;font-size:17px;font-weight:500}.e{color:#d70015;font-size:15px;margin:0 0 12px;min-height:0}.e:empty{display:none}</style></head>
+<body><form method="post" action="/login"><h2>Accès privé</h2><p class="s">Entre ton code d'accès.</p><p class="e">{{ERR}}</p><input name="code" type="password" placeholder="Code d'accès" autocomplete="current-password" required><button>Entrer</button></form></body></html>

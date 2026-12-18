@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: esign-server
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/status
+    autoDeploy: true
+    envVars:
+      - key: PUBLIC_URL
+        value: https://esign-proxy.sarhan85.workers.dev
+      - key: PUBLIC_ACCESS
+        value: "1"
+      - key: HOST
+        value: 0.0.0.0
