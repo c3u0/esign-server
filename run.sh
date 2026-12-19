@@ -26,7 +26,7 @@ chmod 700 "$DATA" "$DATA/PlumeImpactor" "$OUT" 2>/dev/null || true
 : "${UDID:?UDID manquant}"
 : "${BUNDLE_ID:?BUNDLE_ID manquant}"
 
-rm -f "$OUT/cert.p12" "$OUT/cert-nopass.p12" "$OUT/cert-final.p12" "$OUT/profile.mobileprovision" "$OUT/esign-certificat.zip"
+rm -f "$OUT/cert.p12" "$OUT/cert-nopass.p12" "$OUT/cert-final.p12" "$OUT/p12-password.txt" "$OUT/mot-de-passe.txt" "$OUT/profile.mobileprovision" "$OUT/esign-certificat.zip"
 
 server_hash() {
   printf '%s' "$1" | sed 's:/*$::' | sha256sum | cut -c1-12

@@ -214,8 +214,25 @@ function refreshAppleSessionFlag(session) {
   return false;
 }
 
+function hasSessionState(session) {
+  return !!(
+    (session.udid && session.udid.udid) ||
+    session.savedAppleId ||
+    session.lastBundleId ||
+    (session.history && session.history.length > 0)
+  );
+}
+
+function ensureSessionDirs(session) {
+  fs.mkdirSync(session.dataDir, { recursive: true, mode: 0o700 });
+  fs.mkdirSync(session.historyDir, { recursive: true, mode: 0o700 });
+  session.persisted = true;
+}
+
 function saveSessionMeta(session) {
+  if (!session.persisted && !hasSessionState(session)) return;
   try {
+    ensureSessionDirs(session);
     const metaPath = path.join(session.dir, 'meta.json');
     const payload = {
       createdAt: session.createdAt,
@@ -251,8 +268,6 @@ function createSession() {
   const outDir = path.join(dir, 'out');
   const historyDir = path.join(outDir, 'history');
   const tfaFile = path.join(dir, '2fa.txt');
-  fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
-  fs.mkdirSync(historyDir, { recursive: true, mode: 0o700 });
   const now = Date.now();
   const s = {
     sid,
@@ -261,6 +276,7 @@ function createSession() {
     outDir,
     historyDir,
     tfaFile,
+    persisted: false,
     createdAt: now,
     lastActivity: now,
     udid: { udid: null, product: null, version: null, deviceName: null, at: null },
@@ -272,7 +288,6 @@ function createSession() {
     job: emptyJob(),
   };
   sessions.set(sid, s);
-  saveSessionMeta(s);
   return s;
 }
 
@@ -316,6 +331,7 @@ function loadSessionFromDisk(sid) {
     outDir,
     historyDir,
     tfaFile,
+    persisted: true,
     createdAt: Number(meta.createdAt || now),
     lastActivity: lastSeen || now,
     udid: {
@@ -351,8 +367,9 @@ function destroySession(sid) {
   }
 }
 
-function sweepExpiredDiskSessions() {
+function sweepExpiredDiskSessions(pruneEmptyOnBoot) {
   const now = Date.now();
+  const emptyGraceMs = pruneEmptyOnBoot ? 0 : 10 * 60 * 1000;
   let removed = 0;
   try {
     for (const name of fs.readdirSync(SESSIONS_ROOT)) {
@@ -364,7 +381,9 @@ function sweepExpiredDiskSessions() {
       if (!lastSeen) {
         try { lastSeen = fs.statSync(dir).mtimeMs; } catch (_) {}
       }
-      if (!lastSeen || now - lastSeen > SESSION_TTL_MS) {
+      const hasAccounts = fs.existsSync(path.join(dir, 'data', 'PlumeImpactor', 'accounts.json'));
+      const isEmpty = !hasAccounts && (!meta || (!meta.udid && !meta.savedAppleId && (!Array.isArray(meta.history) || meta.history.length === 0)));
+      if (!lastSeen || now - lastSeen > SESSION_TTL_MS || (isEmpty && now - lastSeen >= emptyGraceMs)) {
         try {
           fs.rmSync(dir, { recursive: true, force: true });
           removed++;
@@ -375,11 +394,13 @@ function sweepExpiredDiskSessions() {
   return removed;
 }
 
-// Nettoyage initial des sessions expirées (> 30j) sans toucher aux sessions valides
-sweepExpiredDiskSessions();
+// Nettoyage initial des sessions expirées (> 30j) et des dossiers vides sans toucher aux sessions actives
+const prunedOnBoot = sweepExpiredDiskSessions(true);
+if (prunedOnBoot > 0) console.log('[persist] Nettoyage au démarrage : ' + prunedOnBoot + ' dossier(s) de session vide/expiré supprimé(s).');
 
 // Nettoyage périodique des sessions inactives (> SESSION_TTL_DAYS) et déchargement RAM des sessions oisives
 const RAM_IDLE_EVICT_MS = 2 * 60 * 60 * 1000;
+const RAM_EMPTY_EVICT_MS = 15 * 60 * 1000;
 setInterval(() => {
   const now = Date.now();
   for (const [sid, s] of sessions) {
@@ -388,14 +409,16 @@ setInterval(() => {
     }
     const isRunning = s.job.state === 'running' || s.job.state === 'need2fa';
     if (isRunning) continue;
-    if (now - s.lastActivity > SESSION_TTL_MS) {
+    if (!s.persisted && !hasSessionState(s) && now - s.lastActivity > RAM_EMPTY_EVICT_MS) {
+      sessions.delete(sid);
+    } else if (now - s.lastActivity > SESSION_TTL_MS) {
       destroySession(sid);
     } else if (now - s.lastActivity > RAM_IDLE_EVICT_MS) {
       saveSessionMeta(s);
       sessions.delete(sid);
     }
   }
-  sweepExpiredDiskSessions();
+  sweepExpiredDiskSessions(false);
 }, 15 * 60 * 1000).unref();
 
 function parseCookies(req) {
@@ -518,6 +541,70 @@ function opensslPkcs12(args, envExtra) {
   throw new Error(lastErr);
 }
 
+function normalizeSerial(raw) {
+  const s = String(raw || '').trim().replace(/^serial=/i, '').replace(/[:\s]/g, '').toUpperCase().replace(/^0+/, '');
+  return s || '0';
+}
+
+function getCertSerialFromPem(pemPath) {
+  const out = execFileSync('openssl', ['x509', '-in', pemPath, '-noout', '-serial'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 15000,
+  });
+  return normalizeSerial(out);
+}
+
+function getProfileCertSerials(profilePath) {
+  const raw = fs.readFileSync(profilePath);
+  let xml = extractPlistUtf8(raw);
+  if (!/<key>DeveloperCertificates<\/key>/.test(xml)) {
+    try {
+      const verified = execFileSync('openssl', ['smime', '-inform', 'DER', '-verify', '-noverify', '-in', profilePath], {
+        stdio: ['ignore', 'pipe', 'ignore'],
+        timeout: 15000,
+        maxBuffer: 4 * 1024 * 1024,
+      });
+      xml = extractPlistUtf8(verified);
+    } catch (e) {
+      if (e.stdout && e.stdout.length) xml = extractPlistUtf8(e.stdout);
+    }
+  }
+  const m = xml.match(/<key>DeveloperCertificates<\/key>\s*<array>([\s\S]*?)<\/array>/);
+  if (!m) return [];
+  const serials = [];
+  for (const dm of m[1].matchAll(/<data>([\s\S]*?)<\/data>/g)) {
+    const b64 = dm[1].replace(/\s+/g, '');
+    if (!b64) continue;
+    const der = Buffer.from(b64, 'base64');
+    try {
+      const out = execFileSync('openssl', ['x509', '-inform', 'DER', '-noout', '-serial'], {
+        input: der,
+        encoding: 'utf8',
+        stdio: ['pipe', 'pipe', 'ignore'],
+        timeout: 10000,
+      });
+      serials.push(normalizeSerial(out));
+    } catch (_) {}
+  }
+  return serials;
+}
+
+function verifyCertMatchesProfile(pemPath, profilePath) {
+  const certSerial = getCertSerialFromPem(pemPath);
+  const profileSerials = getProfileCertSerials(profilePath);
+  if (profileSerials.length === 0) {
+    throw new Error('Impossible de lire les certificats du profil .mobileprovision.');
+  }
+  if (!profileSerials.includes(certSerial)) {
+    throw new Error(
+      'Le certificat .p12 (série ' + certSerial + ') ne correspond pas au profil .mobileprovision (série ' + profileSerials.join(', ') + '). ' +
+      'Relance la génération en cochant « Autoriser la révocation d’un ancien certificat ».'
+    );
+  }
+  return certSerial;
+}
+
 function buildZip(outDir, userPw) {
   const pwFile = path.join(outDir, 'p12-password.txt');
   const certIn = path.join(outDir, 'cert.p12');
@@ -533,9 +620,12 @@ function buildZip(outDir, userPw) {
   const exportOpts = ['-name', 'iPhone Developer', '-keypbe', 'PBE-SHA1-3DES', '-certpbe', 'PBE-SHA1-3DES', '-macalg', 'sha1'];
 
   rmFile(finalP12);
+  let verifiedSerial = null;
   try {
     opensslPkcs12(['-in', certIn, '-passin', passin, '-nodes', '-out', pem], env);
     fs.chmodSync(pem, 0o600);
+    // Vérification stricte : le certificat .p12 doit correspondre à un DeveloperCertificate du profil
+    verifiedSerial = verifyCertMatchesProfile(pem, profile);
     // Ré-export compatible iOS / ESign / Feather / Scarlet (3DES + MAC SHA1)
     opensslPkcs12(['-export', '-in', pem, '-out', finalP12].concat(exportOpts, ['-passout', passout]), env);
     // Vérification : relecture du .p12 final
@@ -556,6 +646,7 @@ function buildZip(outDir, userPw) {
   } finally {
     try { fs.rmSync(stage, { recursive: true, force: true }); } catch (_) {}
   }
+  return { verified: true, serial: verifiedSerial };
 }
 
 // ---- Journal lisible en français (les lignes brutes restent dans console.log) ----
@@ -589,6 +680,9 @@ function formatLogLine(raw) {
   if ((x = l.match(/^App ID:\s*(\S+)/))) return '✓ Identifiant d\'app : ' + x[1];
   if (/^Profile written/i.test(l)) return '✓ Profil de provisionnement créé';
   if (/^Certificate written/i.test(l)) return '✓ Certificat .p12 généré';
+  if (/^Profile does not include our certificate/i.test(l)) return '⚠ Synchronisation des certificats Apple pour faire correspondre le profil...';
+  if (/^Revoked stale certificate/i.test(l)) return '→ Ancien certificat conflictuel révoqué';
+  if (/^Certificate and profile verified/i.test(l)) return '✓ Certificat et profil vérifiés (correspondance exacte)';
   if ((x = l.match(/^Profile expires:\s*(\S+)/))) return '✓ Expiration : ' + frDate(x[1]);
   if (/^(Login failed|Export failed|Fichiers de sortie manquants)/i.test(l) || level === 'ERROR' || /error|erreur|failed|panicked/i.test(l)) return '✕ ' + l;
   if (level === 'WARN') return '⚠ ' + l;
@@ -675,6 +769,7 @@ function startJob(session, { appleId, password, udid, bundleId, force, revoke, p
   }
   rmFile(session.tfaFile);
 
+  ensureSessionDirs(session);
   if (force || !accountKnown(session, appleId)) {
     wipeAppleSession(session);
   }
@@ -766,6 +861,8 @@ function startJob(session, { appleId, password, udid, bundleId, force, revoke, p
           bundleId: J.usedBundle,
           hasP12Password: J.hasP12Password,
         });
+        const vLine = '✓ Certificat et profil vérifiés (correspondance exacte)';
+        if (!J.log.includes(vLine)) J.log.push(vLine);
         J.log.push('✓ Archive ZIP prête au téléchargement');
         J.state = 'done';
         saveSessionMeta(session);
@@ -1262,7 +1359,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-if (process.env.WVX_NO_LISTEN === '1') { module.exports = { buildZip, formatLogLine }; } else server.listen(PORT, HOST, () => {
+if (process.env.WVX_NO_LISTEN === '1') { module.exports = { buildZip, formatLogLine, verifyCertMatchesProfile }; } else server.listen(PORT, HOST, () => {
   console.log(
     'ESign multi-user server listening on http://' + HOST + ':' + PORT +
     ' (persist=' + PERSIST_DIR + (PERSIST_MOUNTED ? ' [volume]' : ' [local]') +
