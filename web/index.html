@@ -785,6 +785,218 @@
       .session-pill { padding-left: 8px; padding-right: 8px; }
     }
 
+    /* ---- Top Tab Switcher ---- */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: var(--radius-lg);
+      background: var(--card);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      height: 38px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--fg-muted);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+
+    .tab-btn:hover { color: var(--fg); }
+    .tab-btn.active {
+      background: var(--secondary);
+      border-color: var(--border-strong);
+      color: var(--fg);
+      font-weight: 600;
+    }
+
+    /* ---- Khoindvn Checker ---- */
+    .chk-summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chk-stat {
+      padding: 10px 10px;
+      border-radius: var(--radius);
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .chk-stat-num {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--fg);
+    }
+
+    .chk-stat-lbl {
+      font-size: 11px;
+      color: var(--fg-muted);
+      margin-top: 3px;
+    }
+
+    .chk-stat.green .chk-stat-num { color: var(--green); }
+    .chk-stat.red .chk-stat-num { color: #fca5a5; }
+    .chk-stat.amber .chk-stat-num { color: #fdba74; }
+
+    .chk-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .chk-filters {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chk-filter {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-deep);
+      color: var(--fg-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .chk-filter.active {
+      background: #fff;
+      color: #000;
+      border-color: #fff;
+      font-weight: 600;
+    }
+
+    .chk-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--fg-dim);
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .chk-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .chk-card {
+      padding: 13px 14px;
+      border-radius: var(--radius);
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+    }
+
+    .chk-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .chk-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--fg);
+      line-height: 1.3;
+    }
+
+    .chk-cn {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--fg-muted);
+      margin-top: 3px;
+      word-break: break-word;
+    }
+
+    .chk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .chk-badge.signed {
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      color: var(--green);
+    }
+
+    .chk-badge.revoked {
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      color: #fca5a5;
+    }
+
+    .chk-badge.expired {
+      background: var(--orange-bg);
+      border: 1px solid var(--orange-border);
+      color: #fdba74;
+    }
+
+    .chk-badge.unknown {
+      background: var(--secondary);
+      border: 1px solid var(--border-strong);
+      color: var(--fg-muted);
+    }
+
+    .chk-details {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 9px;
+      font-size: 11.5px;
+      color: var(--fg-muted);
+    }
+
+    .chk-pill {
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--secondary);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--fg-muted);
+    }
+
+    @media (max-width: 480px) {
+      .chk-summary { grid-template-columns: repeat(2, 1fr); }
+    }
+
     .hidden { display: none !important; }
 
     @media (max-width: 520px) {
@@ -814,6 +1026,12 @@
   </header>
 
   <main class="wrap">
+    <div class="tab-bar" role="tablist" aria-label="Navigation">
+      <button type="button" class="tab-btn active" id="tabGenBtn" role="tab" aria-selected="true">Générateur</button>
+      <button type="button" class="tab-btn" id="tabChkBtn" role="tab" aria-selected="false">Checker khoindvn</button>
+    </div>
+
+    <div id="panelGen">
     <section class="hero">
       <div class="hero-eyebrow">
         <span class="dot"></span>
@@ -1027,6 +1245,49 @@
       </summary>
       <pre class="log-pre" id="logPre">En attente d’une génération…</pre>
     </details>
+
+    </div><!-- /#panelGen -->
+
+    <!-- PANEL 2 : CHECKER KHOINDVN (LECTURE SEULE / OCSP APPLE) -->
+    <div id="panelChk" class="hidden">
+      <section class="hero" style="margin-bottom:16px">
+        <div class="hero-eyebrow">
+          <span class="dot"></span>
+          <span>OCSP Apple en direct · source khoindvn.io.vn</span>
+        </div>
+        <h1>Checker khoindvn</h1>
+        <p>Statut en temps réel des certificats publics listés sur <code style="font-family:var(--font-mono);color:#fff">khoindvn.io.vn</code>, vérifiés directement auprès du serveur OCSP officiel d’Apple.</p>
+      </section>
+
+      <section class="card">
+        <div class="chk-summary">
+          <div class="chk-stat"><div class="chk-stat-num" id="chkTotal">—</div><div class="chk-stat-lbl">Total</div></div>
+          <div class="chk-stat green"><div class="chk-stat-num" id="chkSigned">—</div><div class="chk-stat-lbl">Actifs</div></div>
+          <div class="chk-stat red"><div class="chk-stat-num" id="chkRevoked">—</div><div class="chk-stat-lbl">Révoqués</div></div>
+          <div class="chk-stat amber"><div class="chk-stat-num" id="chkExpired">—</div><div class="chk-stat-lbl">Expirés</div></div>
+        </div>
+
+        <div class="chk-toolbar">
+          <div class="chk-filters" role="group" aria-label="Filtrer par statut">
+            <button type="button" class="chk-filter active" data-filter="all">Tous</button>
+            <button type="button" class="chk-filter" data-filter="signed">Actifs</button>
+            <button type="button" class="chk-filter" data-filter="revoked">Révoqués</button>
+          </div>
+          <button type="button" class="btn-ghost-sm" id="btnChkRefresh">Rafraîchir</button>
+        </div>
+
+        <div class="chk-meta-row">
+          <span id="chkCheckedAt">Clique sur l’onglet pour lancer la vérification…</span>
+          <span id="chkHint"></span>
+        </div>
+
+        <div id="chkAlert" class="inline-err hidden"></div>
+        <div id="chkLoading" class="status-line hidden" style="justify-content:center;padding:18px 0">
+          <span class="spinner"></span><span>Vérification OCSP Apple en cours…</span>
+        </div>
+        <div class="chk-list" id="chkList"></div>
+      </section>
+    </div>
 
     <footer class="footer">
       WVX Cert · Session privée conservée <span id="ttlLabel">30 jours</span>.<br>
@@ -1441,6 +1702,172 @@
       // Rafraîchit immédiatement quand l'utilisateur revient de Réglages iOS
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) pollNow();
+      });
+
+      // ---- Onglets & Checker khoindvn (lazy-load) ----
+      let chkData = null;
+      let chkFilter = 'all';
+      let chkLoading = false;
+
+      function fmtParisShort(iso) {
+        if (!iso) return '—';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return iso;
+        return d.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric' }) +
+          ' à ' + d.toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
+      }
+
+      function fmtParisDate(iso) {
+        if (!iso) return '—';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return iso;
+        return d.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric' });
+      }
+
+      function renderKhoindvn() {
+        if (!chkData) return;
+        const s = chkData.summary || { total: 0, signed: 0, revoked: 0, expired: 0 };
+        $('chkTotal').textContent = String(s.total || 0);
+        $('chkSigned').textContent = String(s.signed || 0);
+        $('chkRevoked').textContent = String(s.revoked || 0);
+        $('chkExpired').textContent = String(s.expired || 0);
+        $('chkCheckedAt').textContent = chkData.checkedAt
+          ? ('Dernière vérif. : ' + fmtParisShort(chkData.checkedAt) + ' (Paris)')
+          : '—';
+        $('chkHint').textContent = chkData.cooldownSec
+          ? ('Cache actif (' + chkData.cooldownSec + 's)')
+          : '';
+
+        const list = $('chkList');
+        list.innerHTML = '';
+        const items = (chkData.certs || []).filter((c) => {
+          if (chkFilter === 'signed') return c.status === 'signed';
+          if (chkFilter === 'revoked') return c.status === 'revoked';
+          return true;
+        });
+
+        if (items.length === 0) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'text-align:center;padding:22px 10px;color:var(--fg-muted);font-size:13px;';
+          empty.textContent = chkFilter === 'signed'
+            ? 'Aucun certificat actif actuellement sur khoindvn.io.vn.'
+            : 'Aucun certificat dans cette catégorie.';
+          list.appendChild(empty);
+          return;
+        }
+
+        const badgeLabel = {
+          signed: '✓ Actif',
+          revoked: '✕ Révoqué',
+          expired: '⚠ Expiré',
+          unknown: '? Inconnu',
+        };
+
+        for (const c of items) {
+          const card = document.createElement('div');
+          card.className = 'chk-card';
+
+          const top = document.createElement('div');
+          top.className = 'chk-card-top';
+
+          const left = document.createElement('div');
+          left.style.minWidth = '0';
+
+          const name = document.createElement('div');
+          name.className = 'chk-name';
+          name.textContent = c.label || c.commonName || 'Certificat';
+          left.appendChild(name);
+
+          if (c.commonName && c.commonName.toLowerCase() !== String(c.label || '').toLowerCase()) {
+            const cn = document.createElement('div');
+            cn.className = 'chk-cn';
+            cn.textContent = c.commonName;
+            left.appendChild(cn);
+          }
+
+          const badge = document.createElement('span');
+          badge.className = 'chk-badge ' + (c.status || 'unknown');
+          badge.textContent = badgeLabel[c.status] || '? Inconnu';
+
+          top.appendChild(left);
+          top.appendChild(badge);
+          card.appendChild(top);
+
+          const det = document.createElement('div');
+          det.className = 'chk-details';
+
+          const typePill = document.createElement('span');
+          typePill.className = 'chk-pill';
+          typePill.textContent = c.isEnterprise ? 'Enterprise' : 'Ad Hoc';
+          det.appendChild(typePill);
+
+          if (c.notAfter) {
+            const exp = document.createElement('span');
+            exp.textContent = 'Expire le ' + fmtParisDate(c.notAfter);
+            det.appendChild(exp);
+          }
+
+          if (c.status === 'revoked' && c.revokedAt) {
+            const rev = document.createElement('span');
+            rev.style.color = '#fca5a5';
+            rev.textContent = 'Révoqué le ' + fmtParisShort(c.revokedAt) + ' (Paris)';
+            det.appendChild(rev);
+          } else if (c.status === 'unknown' && c.reason) {
+            const rsn = document.createElement('span');
+            rsn.textContent = c.reason;
+            det.appendChild(rsn);
+          }
+
+          card.appendChild(det);
+          list.appendChild(card);
+        }
+      }
+
+      async function loadKhoindvn(forceRefresh) {
+        if (chkLoading) return;
+        chkLoading = true;
+        $('chkAlert').classList.add('hidden');
+        $('chkLoading').classList.toggle('hidden', !!chkData && !forceRefresh);
+        $('btnChkRefresh').disabled = true;
+        $('btnChkRefresh').textContent = 'Vérification…';
+        try {
+          const url = '/api/khoindvn/certs' + (forceRefresh ? '?refresh=1' : '');
+          chkData = await api(url, { method: 'GET' });
+          renderKhoindvn();
+        } catch (e) {
+          $('chkAlert').textContent = e.message || 'Impossible de charger les certificats khoindvn.io.vn.';
+          $('chkAlert').classList.remove('hidden');
+        } finally {
+          chkLoading = false;
+          $('chkLoading').classList.add('hidden');
+          $('btnChkRefresh').disabled = false;
+          $('btnChkRefresh').textContent = 'Rafraîchir';
+        }
+      }
+
+      function switchTab(tab) {
+        const isChk = tab === 'chk';
+        $('panelGen').classList.toggle('hidden', isChk);
+        $('panelChk').classList.toggle('hidden', !isChk);
+        $('tabGenBtn').classList.toggle('active', !isChk);
+        $('tabChkBtn').classList.toggle('active', isChk);
+        $('tabGenBtn').setAttribute('aria-selected', String(!isChk));
+        $('tabChkBtn').setAttribute('aria-selected', String(isChk));
+        if (isChk && !chkData) {
+          loadKhoindvn(false);
+        }
+      }
+
+      $('tabGenBtn').addEventListener('click', () => switchTab('gen'));
+      $('tabChkBtn').addEventListener('click', () => switchTab('chk'));
+      $('btnChkRefresh').addEventListener('click', () => loadKhoindvn(true));
+
+      document.querySelectorAll('.chk-filter').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          chkFilter = btn.getAttribute('data-filter') || 'all';
+          document.querySelectorAll('.chk-filter').forEach((b) => b.classList.toggle('active', b === btn));
+          renderKhoindvn();
+        });
       });
 
       // Initialise un Bundle ID par défaut lisible

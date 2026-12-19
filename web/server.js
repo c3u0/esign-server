@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { spawn, execFileSync } = require('child_process');
 const { createAnisetteManager } = require('./anisette');
 const { createAcmeManager } = require('./acme');
+const { createKhoindvnChecker } = require('./khoindvn-checker');
 
 const ROOT = path.resolve(__dirname, '..');
 const RUN = path.join(ROOT, 'run.sh');
@@ -65,6 +66,7 @@ fs.mkdirSync(SESSIONS_ROOT, { recursive: true, mode: 0o700 });
 
 const anisetteMgr = createAnisetteManager({ rootDir: ROOT, binPath: BIN, cacheDir: ANISETTE_CACHE_DIR });
 const acmeMgr = createAcmeManager({ rootDir: ROOT, acmeDir: ACME_DIR });
+const khoindvnChecker = createKhoindvnChecker({ persistDir: PERSIST_DIR });
 
 // ---- Utilitaires fichiers / JSON atomique ----
 function writeJsonAtomic(filePath, data) {
@@ -1095,6 +1097,21 @@ const server = http.createServer(async (req, res) => {
         disk,
         anisette: anisetteMgr.getHealth(),
       }, acmeMgr.getHealth()));
+    }
+
+    // 1b. Vérificateur en direct (lecture seule) des certificats publics khoindvn.io.vn (sans créer de session)
+    if (method === 'GET' && url.pathname === '/api/khoindvn/certs') {
+      const forceRefresh = url.searchParams.get('refresh') === '1';
+      try {
+        const data = await khoindvnChecker.getStatus(forceRefresh);
+        return json(res, 200, data);
+      } catch (e) {
+        return json(res, 502, {
+          ok: false,
+          source: 'khoindvn.io.vn',
+          error: 'Impossible de vérifier khoindvn.io.vn pour le moment : ' + (e && e.message ? e.message : 'erreur réseau'),
+        });
+      }
     }
 
     // 2. Callback UDID iOS (sans cookie — authentifié par sid + nonce à usage unique)
