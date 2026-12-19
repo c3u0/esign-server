@@ -1,5 +1,6 @@
 data/
 out/
+sessions/
 logs/
 web/logs/
 node_modules/
