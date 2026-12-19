@@ -500,42 +500,46 @@ function runOpensslWithLegacyFallback(argsWithLegacy, argsWithoutLegacy) {
   }
 }
 
+// esign-export écrit cert.p12 avec un mot de passe VIDE (p12-password.txt = fichier vide).
+// OpenSSL 3 refuse « -passin file:<fichier vide> » (Error reading password from BIO) :
+// on lit donc le mot de passe en Node et on le transmet via une variable d'environnement.
+function opensslPkcs12(args, envExtra) {
+  const env = Object.assign({}, process.env, envExtra || {});
+  const tries = [['pkcs12', '-legacy'].concat(args), ['pkcs12'].concat(args)];
+  let lastErr = null;
+  for (const a of tries) {
+    try {
+      execFileSync('openssl', a, { env, stdio: ['ignore', 'ignore', 'pipe'], timeout: 20000 });
+      return;
+    } catch (e) {
+      lastErr = (e.stderr && e.stderr.toString().trim()) || e.message;
+    }
+  }
+  throw new Error(lastErr);
+}
+
 function buildZip(outDir, userPw) {
-  const pw = path.join(outDir, 'p12-password.txt');
+  const pwFile = path.join(outDir, 'p12-password.txt');
   const certIn = path.join(outDir, 'cert.p12');
   const pem = path.join(outDir, '.tmp-cert.pem');
-  const nopass = path.join(outDir, 'cert-nopass.p12');
   const finalP12 = path.join(outDir, 'cert-final.p12');
   const profile = path.join(outDir, 'profile.mobileprovision');
+  let inPw = '';
+  try { inPw = fs.readFileSync(pwFile, 'utf8').replace(/[\r\n]+$/, ''); } catch (_) {}
+  const outPw = userPw || '';
+  const env = { WVX_P12_IN: inPw, WVX_P12_OUT: outPw };
+  const passin = inPw ? 'env:WVX_P12_IN' : 'pass:';
+  const passout = outPw ? 'env:WVX_P12_OUT' : 'pass:';
+  const exportOpts = ['-name', 'iPhone Developer', '-keypbe', 'PBE-SHA1-3DES', '-certpbe', 'PBE-SHA1-3DES', '-macalg', 'sha1'];
 
+  rmFile(finalP12);
   try {
-    // OpenSSL 3.x (Debian Trixie) exige -legacy pour lire les .p12 chiffrés en RC2/3DES
-    runOpensslWithLegacyFallback(
-      ['pkcs12', '-legacy', '-in', certIn, '-passin', 'file:' + pw, '-nodes', '-out', pem],
-      ['pkcs12', '-in', certIn, '-passin', 'file:' + pw, '-nodes', '-out', pem]
-    );
+    opensslPkcs12(['-in', certIn, '-passin', passin, '-nodes', '-out', pem], env);
     fs.chmodSync(pem, 0o600);
-
-    // Export compatible iOS / ESign (PBE-SHA1-3DES + SHA1 MAC)
-    runOpensslWithLegacyFallback(
-      ['pkcs12', '-export', '-in', pem, '-out', nopass, '-name', 'iPhone Developer', '-keypbe', 'PBE-SHA1-3DES', '-certpbe', 'PBE-SHA1-3DES', '-macalg', 'sha1', '-passout', 'pass:'],
-      ['pkcs12', '-export', '-legacy', '-in', pem, '-out', nopass, '-name', 'iPhone Developer', '-keypbe', 'PBE-SHA1-3DES', '-certpbe', 'PBE-SHA1-3DES', '-macalg', 'sha1', '-passout', 'pass:']
-    );
-
-    if (userPw) {
-      const uf = path.join(outDir, '.tmp-userpw');
-      fs.writeFileSync(uf, userPw, { mode: 0o600 });
-      try {
-        runOpensslWithLegacyFallback(
-          ['pkcs12', '-export', '-in', pem, '-out', finalP12, '-name', 'iPhone Developer', '-keypbe', 'PBE-SHA1-3DES', '-certpbe', 'PBE-SHA1-3DES', '-macalg', 'sha1', '-passout', 'file:' + uf],
-          ['pkcs12', '-export', '-legacy', '-in', pem, '-out', finalP12, '-name', 'iPhone Developer', '-keypbe', 'PBE-SHA1-3DES', '-certpbe', 'PBE-SHA1-3DES', '-macalg', 'sha1', '-passout', 'file:' + uf]
-        );
-      } finally {
-        rmFile(uf);
-      }
-    } else {
-      fs.copyFileSync(nopass, finalP12);
-    }
+    // Ré-export compatible iOS / ESign / Feather / Scarlet (3DES + MAC SHA1)
+    opensslPkcs12(['-export', '-in', pem, '-out', finalP12].concat(exportOpts, ['-passout', passout]), env);
+    // Vérification : relecture du .p12 final
+    opensslPkcs12(['-in', finalP12, '-passin', passout, '-info', '-noout'], env);
   } finally {
     rmFile(pem);
   }
@@ -544,12 +548,51 @@ function buildZip(outDir, userPw) {
   try {
     fs.copyFileSync(finalP12, path.join(stage, 'cert.p12'));
     fs.copyFileSync(profile, path.join(stage, 'profile.mobileprovision'));
+    fs.writeFileSync(path.join(stage, 'mot-de-passe.txt'),
+      outPw ? 'Mot de passe du certificat cert.p12 : ' + outPw + '\n' : 'Le certificat cert.p12 n\'a pas de mot de passe : laisse le champ vide lors de l\'import.\n');
     const zip = path.join(outDir, 'esign-certificat.zip');
     rmFile(zip);
-    execFileSync('zip', ['-q', '-j', zip, path.join(stage, 'cert.p12'), path.join(stage, 'profile.mobileprovision')], { timeout: 15000 });
+    execFileSync('zip', ['-q', '-j', zip, path.join(stage, 'cert.p12'), path.join(stage, 'profile.mobileprovision'), path.join(stage, 'mot-de-passe.txt')], { timeout: 15000 });
   } finally {
     try { fs.rmSync(stage, { recursive: true, force: true }); } catch (_) {}
   }
+}
+
+// ---- Journal lisible en français (les lignes brutes restent dans console.log) ----
+function frDate(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return iso;
+  return d.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric' }) +
+    ' à ' + d.toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }) + ' (heure de Paris)';
+}
+
+function formatLogLine(raw) {
+  let l = String(raw).replace(/\x1b\[[0-9;]*m/g, '');
+  l = l.replace(/^\s*Enter password:\s*/i, '');
+  const m = l.match(/^\s*\[\S+\s+(TRACE|DEBUG|INFO|WARN|ERROR)\s+[^\]]*\]\s*(.*)$/);
+  let level = null;
+  if (m) { level = m[1]; l = m[2]; }
+  l = l.trim();
+  if (!l) return null;
+  if (level === 'DEBUG' || level === 'TRACE') return null;
+  if (/^(Logging in\.*|Waiting for 2FA code|Done\.?)$/i.test(l)) return null;
+  if (/^SESSION_EXPIRED_NO_PASSWORD:\s*/.test(l)) return '⚠ ' + l.replace(/^SESSION_EXPIRED_NO_PASSWORD:\s*/, '');
+  if (/^Connexion au compte Apple/i.test(l)) return '→ Connexion au compte Apple...';
+  if (/Enter the code sent to your device|Enter .*2FA code/i.test(l)) return '→ Code de validation 2FA requis (regarde ton iPhone)';
+  if (/Successfully logged in/i.test(l)) return '✓ Connexion Apple réussie et session sauvegardée';
+  if (/^Session déjà enregistrée/i.test(l)) return '✓ Session Apple enregistrée réutilisée (sans mot de passe ni 2FA)';
+  if (/^Génération du certificat/i.test(l)) return '→ Génération du certificat et du profil iOS...';
+  if (/^Bascule automatique/i.test(l)) return '⚠ ' + l;
+  let x;
+  if ((x = l.match(/^Team:\s*(.+)$/))) return '✓ Équipe développeur : ' + x[1];
+  if ((x = l.match(/^Device registered:\s*(\S+)/))) return '✓ Appareil enregistré : ' + x[1];
+  if ((x = l.match(/^App ID:\s*(\S+)/))) return '✓ Identifiant d\'app : ' + x[1];
+  if (/^Profile written/i.test(l)) return '✓ Profil de provisionnement créé';
+  if (/^Certificate written/i.test(l)) return '✓ Certificat .p12 généré';
+  if ((x = l.match(/^Profile expires:\s*(\S+)/))) return '✓ Expiration : ' + frDate(x[1]);
+  if (/^(Login failed|Export failed|Fichiers de sortie manquants)/i.test(l) || level === 'ERROR' || /error|erreur|failed|panicked/i.test(l)) return '✕ ' + l;
+  if (level === 'WARN') return '⚠ ' + l;
+  return l;
 }
 
 function archiveZipToHistory(session, { expires, udid, bundleId, hasP12Password }) {
@@ -679,7 +722,9 @@ function startJob(session, { appleId, password, udid, bundleId, force, revoke, p
     for (let line of buf.toString('utf8').split(/\r?\n/)) {
       if (!line.trim()) continue;
       line = scrub(line, secret);
-      J.log.push(line);
+      console.log('[job ' + session.sid.slice(0, 8) + '] ' + line);
+      const pretty = formatLogLine(line);
+      if (pretty && J.log[J.log.length - 1] !== pretty) J.log.push(pretty);
       if (J.log.length > 200) J.log.shift();
       if (/Waiting for 2FA code/i.test(line)) J.state = 'need2fa';
       if (/Successfully logged in|Session déjà enregistrée|Génération du certificat/i.test(line)) {
@@ -721,11 +766,13 @@ function startJob(session, { appleId, password, udid, bundleId, force, revoke, p
           bundleId: J.usedBundle,
           hasP12Password: J.hasP12Password,
         });
+        J.log.push('✓ Archive ZIP prête au téléchargement');
         J.state = 'done';
         saveSessionMeta(session);
       } catch (e) {
         J.state = 'error';
         J.error = 'Préparation du ZIP échouée : ' + e.message;
+        J.log.push('✕ Préparation du ZIP échouée : ' + e.message);
       }
     } else {
       if (J.meta) J.meta.p12Password = '';
@@ -1215,7 +1262,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, HOST, () => {
+if (process.env.WVX_NO_LISTEN === '1') { module.exports = { buildZip, formatLogLine }; } else server.listen(PORT, HOST, () => {
   console.log(
     'ESign multi-user server listening on http://' + HOST + ':' + PORT +
     ' (persist=' + PERSIST_DIR + (PERSIST_MOUNTED ? ' [volume]' : ' [local]') +
