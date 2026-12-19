@@ -19,6 +19,8 @@ const DEFAULT_POOL = [
   'https://mac-ani.jkcoxson.com',
 ];
 
+const PROVISION_FAIL_TTL_MS = 15 * 60 * 1000;
+
 function normalizeUrl(u) {
   return String(u || '').trim().replace(/\/+$/, '');
 }
@@ -41,6 +43,7 @@ function createAnisetteManager({ rootDir, binPath, cacheDir }) {
   let lastProbeAt = 0;
   let probing = null;
   const warming = new Set(); // serverHash currently being pre-warmed
+  const provisionFailed = new Map(); // url -> failedAt timestamp
 
   function statePathFor(url) {
     return path.join(CACHE_DIR, serverHash(url), 'state.plist');
@@ -55,6 +58,16 @@ function createAnisetteManager({ rootDir, binPath, cacheDir }) {
     } catch (_) {
       return false;
     }
+  }
+
+  function isProvisionFailed(url) {
+    const ts = provisionFailed.get(url);
+    if (!ts) return false;
+    if (Date.now() - ts > PROVISION_FAIL_TTL_MS) {
+      provisionFailed.delete(url);
+      return false;
+    }
+    return true;
   }
 
   async function refreshPoolFromSideStore() {
@@ -121,7 +134,11 @@ function createAnisetteManager({ rootDir, binPath, cacheDir }) {
   // Pré-chauffe state.plist (sans aucun compte Apple) pour un serveur Anisette sain
   function prewarmServer(url) {
     const h = serverHash(url);
-    if (hasValidState(url) || warming.has(h)) return Promise.resolve(true);
+    if (hasValidState(url)) {
+      provisionFailed.delete(url);
+      return Promise.resolve(true);
+    }
+    if (warming.has(h)) return Promise.resolve(false);
     if (!fs.existsSync(binPath)) return Promise.resolve(false);
     warming.add(h);
 
@@ -143,12 +160,17 @@ function createAnisetteManager({ rootDir, binPath, cacheDir }) {
 
       const child = spawn(binPath, ['account', 'login', '-u', 'prewarm-noreply@invalid.local'], {
         env,
-        stdio: ['pipe', 'ignore', 'ignore'],
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
+
+      let stderrBuf = '';
+      child.stderr.on('data', (d) => {
+        if (stderrBuf.length < 600) stderrBuf += d.toString();
       });
 
       const killTimer = setTimeout(() => {
         try { child.kill('SIGKILL'); } catch (_) {}
-      }, 25000);
+      }, 20000);
 
       try {
         child.stdin.write('PrewarmDummyPass123!\n');
@@ -157,6 +179,7 @@ function createAnisetteManager({ rootDir, binPath, cacheDir }) {
 
       child.on('error', () => {
         clearTimeout(killTimer);
+        provisionFailed.set(url, Date.now());
         cleanup();
         resolve(false);
       });
@@ -175,11 +198,17 @@ function createAnisetteManager({ rootDir, binPath, cacheDir }) {
               fs.writeFileSync(tmpDst, content, { mode: 0o600 });
               fs.renameSync(tmpDst, path.join(dstDir, 'state.plist'));
               ok = true;
+              provisionFailed.delete(url);
               console.log('[anisette] Cache technique state.plist pré-chauffé pour ' + url);
             }
           }
         } catch (e) {
           console.warn('[anisette] Échec pré-chauffage ' + url + ':', e.message);
+        }
+        if (!ok) {
+          provisionFailed.set(url, Date.now());
+          const reason = stderrBuf.replace(/\s+/g, ' ').trim().slice(0, 180);
+          console.warn('[anisette] Provisioning échoué (serveur rétrogradé) ' + url + (reason ? ' — ' + reason : ''));
         }
         cleanup();
         resolve(ok);
@@ -189,10 +218,28 @@ function createAnisetteManager({ rootDir, binPath, cacheDir }) {
 
   async function probeAndPrewarm() {
     const healthy = await probeAll();
-    // Pré-chauffe les 2 serveurs les plus rapides en arrière-plan
-    for (const entry of healthy.slice(0, 2)) {
-      if (!hasValidState(entry.url)) {
-        await prewarmServer(entry.url);
+    const targetWarmed = 2;
+    let warmedNow = pool.filter((u) => hasValidState(u)).length;
+
+    // Essaie les serveurs ayant répondu au probe jusqu'à en avoir au moins 2 réellement pré-chauffés
+    for (const entry of healthy) {
+      if (warmedNow >= targetWarmed) break;
+      if (hasValidState(entry.url)) continue;
+      if (isProvisionFailed(entry.url)) continue;
+      const ok = await prewarmServer(entry.url);
+      if (ok) warmedNow += 1;
+    }
+
+    // Si aucun serveur du probe rapide n'a réussi le provisioning, tente les autres serveurs du pool
+    if (warmedNow === 0) {
+      const healthySet = new Set(healthy.map((h) => h.url));
+      for (const url of pool) {
+        if (healthySet.has(url) || hasValidState(url) || isProvisionFailed(url)) continue;
+        const ok = await prewarmServer(url);
+        if (ok) {
+          warmedNow += 1;
+          break;
+        }
       }
     }
   }
@@ -208,26 +255,52 @@ function createAnisetteManager({ rootDir, binPath, cacheDir }) {
     }, 10 * 60 * 1000).unref();
   }
 
-  // Retourne la liste ordonnée des serveurs à essayer (sains d'abord, puis fallback)
+  function rankServers() {
+    const latencyMap = new Map(ranked.map((r) => [r.url, r.ms]));
+    const healthySet = new Set(ranked.map((r) => r.url));
+    const allUrls = [...new Set([...ranked.map((r) => r.url), ...pool])];
+
+    const byLatency = (a, b) => {
+      const ma = latencyMap.has(a) ? latencyMap.get(a) : 999999;
+      const mb = latencyMap.has(b) ? latencyMap.get(b) : 999999;
+      return ma - mb;
+    };
+
+    // Priorité 1 : serveurs ayant réussi le provisioning complet (state.plist valide)
+    const tierWarmed = allUrls.filter((u) => hasValidState(u) && !isProvisionFailed(u)).sort(byLatency);
+    // Priorité 2 : serveurs ayant répondu au probe et non échoués en provisioning
+    const tierHealthyUntested = allUrls.filter((u) => !hasValidState(u) && healthySet.has(u) && !isProvisionFailed(u)).sort(byLatency);
+    // Priorité 3 : autres serveurs du pool non échoués
+    const tierUntested = allUrls.filter((u) => !hasValidState(u) && !healthySet.has(u) && !isProvisionFailed(u));
+    // Priorité 4 : serveurs ayant échoué au provisioning (rétrogradés en dernier recours)
+    const tierDemoted = allUrls.filter((u) => isProvisionFailed(u)).sort(byLatency);
+
+    return {
+      ordered: [...tierWarmed, ...tierHealthyUntested, ...tierUntested, ...tierDemoted],
+      warmed: tierWarmed,
+      demoted: tierDemoted,
+      latencyMap,
+    };
+  }
+
+  // Retourne la liste ordonnée des serveurs à essayer (pré-chauffés d'abord, puis sains, puis fallback)
   function getOrderedServers() {
     if (Date.now() - lastProbeAt > 3 * 60 * 1000 && !probing && process.env.ANISETTE_DISABLE_PREWARM !== '1') {
       probeAll().catch(() => {});
     }
-    const healthyUrls = ranked.map((r) => r.url);
-    const rest = pool.filter((u) => !healthyUrls.includes(u));
-    return [...healthyUrls, ...rest];
+    return rankServers().ordered;
   }
 
   function getHealth() {
-    const warmed = [];
-    for (const u of pool) {
-      if (hasValidState(u)) warmed.push(u);
-    }
+    const { ordered, warmed, demoted, latencyMap } = rankServers();
+    const active = warmed[0] || ordered[0] || null;
     return {
       healthyCount: ranked.length,
-      activeServer: ranked[0] ? ranked[0].url : (pool[0] || null),
-      activeLatencyMs: ranked[0] ? ranked[0].ms : null,
+      activeServer: active,
+      activeLatencyMs: active && latencyMap.has(active) ? latencyMap.get(active) : null,
       warmedCount: warmed.length,
+      warmedServers: warmed,
+      failedProvisionCount: demoted.length,
       cacheDir: CACHE_DIR,
     };
   }

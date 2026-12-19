@@ -124,7 +124,7 @@ login_once() {
   local rc=$?
   exec 3>&-
   local is_anisette_err=0
-  if [ "$rc" -ne 0 ] && grep -qiE 'Anisette error|Provisioning socket|Anisette server error|502 Bad Gateway|503 Service|504 Gateway|timed out|Request Error' "$logf" 2>/dev/null; then
+  if [ "$rc" -ne 0 ] && grep -qiE 'Anisette error|Provisioning socket|Anisette server error|502 Bad Gateway|503 Service|504 Gateway|timed out|Request Error|panicked|Aborted|Option::unwrap|missing ptm|missing spim' "$logf" 2>/dev/null; then
     is_anisette_err=1
   fi
   rm -f "$fifo" "$logf" "$TFA"
@@ -144,7 +144,7 @@ login_once() {
 login() {
   : "${APPLE_PASSWORD:?APPLE_PASSWORD manquant}"
   local pw="$APPLE_PASSWORD"
-  local tried=0 max_tries=4 srv rc=1
+  local tried=0 max_tries=6 srv rc=1
 
   for srv in "${SERVER_LIST[@]}"; do
     srv="$(printf '%s' "$srv" | tr -d ' \r\n' | sed 's:/*$::')"
