@@ -564,12 +564,75 @@ function createSignedStore() {
   return { put, get, buildOtaManifest };
 }
 
+// Parseur minimal de plist binaire (bplist00) : chaînes, entiers, booléens, tableaux, dictionnaires.
+function parseBinaryPlist(buf) {
+  if (buf.length < 40 || buf.toString('latin1', 0, 8) !== 'bplist00') return null;
+  const t = buf.length - 32;
+  const offSize = buf[t + 6];
+  const refSize = buf[t + 7];
+  const numObjects = Number(buf.readBigUInt64BE(t + 8));
+  const topObject = Number(buf.readBigUInt64BE(t + 16));
+  const offTable = Number(buf.readBigUInt64BE(t + 24));
+  const readN = (pos, n) => { let v = 0; for (let i = 0; i < n; i++) v = v * 256 + buf[pos + i]; return v; };
+  const offsets = [];
+  for (let i = 0; i < numObjects; i++) offsets.push(readN(offTable + i * offSize, offSize));
+  const depthGuard = { n: 0 };
+  function lenAt(pos, info) {
+    if (info !== 0x0f) return { len: info, start: pos + 1 };
+    const ib = buf[pos + 1];
+    const n = 1 << (ib & 0x0f);
+    return { len: readN(pos + 2, n), start: pos + 2 + n };
+  }
+  function obj(ref) {
+    if (++depthGuard.n > 200000) throw new Error('bplist trop complexe');
+    const pos = offsets[ref];
+    const marker = buf[pos];
+    const type = marker >> 4, info = marker & 0x0f;
+    if (marker === 0x08) return false;
+    if (marker === 0x09) return true;
+    if (type === 0x1) return readN(pos + 1, 1 << info);
+    if (type === 0x5) { const { len, start } = lenAt(pos, info); return buf.toString('latin1', start, start + len); }
+    if (type === 0x6) {
+      const { len, start } = lenAt(pos, info);
+      const b = Buffer.from(buf.subarray(start, start + len * 2));
+      b.swap16();
+      return b.toString('utf16le');
+    }
+    if (type === 0xa) {
+      const { len, start } = lenAt(pos, info);
+      const arr = [];
+      for (let i = 0; i < len; i++) arr.push(obj(readN(start + i * refSize, refSize)));
+      return arr;
+    }
+    if (type === 0xd) {
+      const { len, start } = lenAt(pos, info);
+      const d = {};
+      for (let i = 0; i < len; i++) {
+        const k = obj(readN(start + i * refSize, refSize));
+        d[String(k)] = obj(readN(start + (len + i) * refSize, refSize));
+      }
+      return d;
+    }
+    return null;
+  }
+  return obj(topObject);
+}
+
 function readIpaAppMeta(ipaPath, tmpDir) {
   try {
     const listOut = execFileSync('unzip', ['-Z1', ipaPath], { encoding: 'utf8', timeout: 10000 });
     const infoEntry = listOut.split(/\r?\n/).find((l) => /^Payload\/[^/]+\.app\/Info\.plist$/.test(l.trim()));
     if (!infoEntry) return {};
     const plistBuf = execFileSync('unzip', ['-p', ipaPath, infoEntry.trim()], { timeout: 10000, maxBuffer: 2 * 1024 * 1024 });
+    const bp = parseBinaryPlist(plistBuf);
+    if (bp && typeof bp === 'object') {
+      const s = (k) => (typeof bp[k] === 'string' && bp[k].trim() ? bp[k].trim() : null);
+      return {
+        bundleId: s('CFBundleIdentifier'),
+        name: s('CFBundleDisplayName') || s('CFBundleName'),
+        version: s('CFBundleShortVersionString') || s('CFBundleVersion'),
+      };
+    }
     const xml = plistBuf.toString('utf8');
     if (!xml.includes('<plist')) return {};
     const str = (k) => {
@@ -648,9 +711,20 @@ async function signIpaWithCert({ p12Buf, profileBuf, zipBuf, ipaBuf, password, c
       throw err;
     }
 
+    // Type de profil / OTA / Bundle ID explicite du profil
+    const profileType = profInfo.profileType;
+    const otaSupported = profileType === 'Ad-Hoc' || profileType === 'Enterprise';
+    const profileAppId = profInfo.appId || null;
+    const profileBundleId = profInfo.bundleId && !profInfo.bundleId.includes('*') ? profInfo.bundleId : null;
+
     // Lance plumesign sign
     const args = ['sign', '-p', inIpaPath, '--pem', certPemPath, '--pem', keyPemPath, '--provision', profPath, '-o', outIpaPath];
-    const cleanBid = String(customBundleId || '').trim();
+    let cleanBid = String(customBundleId || '').trim();
+    let autoBundleIdApplied = false;
+    if (!cleanBid && profileBundleId && /^[A-Za-z0-9.-]{3,100}$/.test(profileBundleId)) {
+      cleanBid = profileBundleId;
+      autoBundleIdApplied = true;
+    }
     const cleanName = String(customName || '').trim();
     if (cleanBid && /^[A-Za-z0-9.-]{3,100}$/.test(cleanBid)) {
       args.push('--custom-identifier', cleanBid);
@@ -691,6 +765,11 @@ async function signIpaWithCert({ p12Buf, profileBuf, zipBuf, ipaBuf, password, c
       sizeBytes: stored.sizeBytes,
       expiresAt: stored.expiresAt,
       teamName: profInfo.teamName || certInfo.organization || null,
+      profileType,
+      otaSupported,
+      profileAppId,
+      profileBundleId,
+      autoBundleIdApplied,
     };
   } finally {
     // Suppression systématique de tous les fichiers temporaires (.p12, key.pem, cert.pem, input IPA)
@@ -699,6 +778,7 @@ async function signIpaWithCert({ p12Buf, profileBuf, zipBuf, ipaBuf, password, c
 }
 
 module.exports = {
+  parseBinaryPlist,
   parseMultipart,
   inspectCertificateFiles,
   createSignedStore,

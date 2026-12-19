@@ -1077,6 +1077,19 @@
       .tool-nav { grid-template-columns: 1fr; }
     }
 
+    .warn-box {
+      padding: 11px 13px;
+      border-radius: var(--radius);
+      background: var(--orange-bg);
+      border: 1px solid var(--orange-border);
+      color: #fdba74;
+      font-size: 12.5px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .warn-box strong { color: #fed7aa; }
+    .btn.ota-blocked { opacity: .6; }
+
     .hidden { display: none !important; }
 
     @media (max-width: 520px) {
@@ -1505,6 +1518,7 @@
           <button type="submit" class="btn btn-primary" id="btnSignIpa">Signer l’IPA</button>
         </form>
 
+        <div id="sgnPreview" class="hidden" style="margin-top:14px"></div>
         <div id="sgnAlert" class="inline-err hidden" style="margin-top:14px"></div>
         <div id="sgnResult" class="hidden" style="margin-top:16px"></div>
       </section>
@@ -2249,6 +2263,38 @@
       });
 
       // Outil 3 : Signer une IPA
+      function otaWarningHtml(profileType) {
+        return '<div class="warn-box">⚠ <strong>Certificat ' + escHtml(profileType || 'Development') + ' (gratuit 7 jours) :</strong> Apple iOS bloque l’installation OTA (<code style="font-family:var(--font-mono)">itms-services://</code>) pour ce type de certificat. Télécharge l’IPA signée et installe-la avec <strong>SideStore</strong>, <strong>AltStore</strong> ou <strong>Sideloadly</strong>, ou utilise un certificat payant <strong>Ad-Hoc</strong> pour l’installation directe depuis Safari.</div>';
+      }
+
+      // Aperçu léger du profil dès la sélection (ne bloque jamais la signature)
+      async function previewSignProfile() {
+        const box = $('sgnPreview');
+        const zipF = $('sgnZip').files[0];
+        const profF = $('sgnProf').files[0];
+        if (!zipF && !profF) { box.classList.add('hidden'); return; }
+        const fd = new FormData();
+        if (profF) fd.append('profile', profF);
+        else fd.append('zip', zipF);
+        try {
+          const res = await fetch('/api/tools/inspect', { method: 'POST', body: fd });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok || !d.profile) { box.classList.add('hidden'); return; }
+          const p = d.profile;
+          const ota = p.profileType === 'Ad-Hoc' || p.profileType === 'Enterprise';
+          const bid = p.bundleId && !String(p.bundleId).includes('*') ? p.bundleId : null;
+          let out = ota ? '' : otaWarningHtml(p.profileType);
+          out += '<div style="font-size:12px;color:var(--fg-muted)">Profil détecté : <strong style="color:#fff">' + escHtml(p.profileType || '—') + '</strong>' +
+            (bid ? ' · Bundle ID imposé : <code style="font-family:var(--font-mono);color:#fff">' + escHtml(bid) + '</code> (appliqué automatiquement)' : ' · Bundle ID libre (wildcard)') + '</div>';
+          box.innerHTML = out;
+          box.classList.remove('hidden');
+        } catch (_) {
+          box.classList.add('hidden');
+        }
+      }
+      $('sgnZip').addEventListener('change', previewSignProfile);
+      $('sgnProf').addEventListener('change', previewSignProfile);
+
       $('signForm').addEventListener('submit', async (ev) => {
         ev.preventDefault();
         $('sgnAlert').classList.add('hidden');
@@ -2275,15 +2321,21 @@
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.error || ('Erreur HTTP ' + res.status));
           const mb = (Number(data.sizeBytes || 0) / (1024 * 1024)).toFixed(2);
+          const otaOk = data.otaSupported !== false;
+          const otaBtn = otaOk
+            ? '<a href="' + escHtml(data.otaUrl) + '" class="btn btn-primary">Installer sur iPhone (OTA)</a>'
+            : '<a href="' + escHtml(data.otaUrl) + '" class="btn btn-secondary ota-blocked">OTA bloqué sur cert. gratuit</a>';
+          const dlBtn = '<a href="' + escHtml(data.downloadUrl) + '" class="btn ' + (otaOk ? 'btn-secondary' : 'btn-primary') + '">Télécharger l’IPA</a>';
           $('sgnResult').innerHTML =
             '<div class="apple-session-badge"><span class="dot"></span><span>IPA signée avec succès (' + escHtml(mb) + ' Mo) · lien valable 15 min</span></div>' +
-            '<div class="btn-row">' +
-            '  <a href="' + escHtml(data.otaUrl) + '" class="btn btn-primary">Installer sur iPhone (OTA)</a>' +
-            '  <a href="' + escHtml(data.downloadUrl) + '" class="btn btn-secondary">Télécharger l’IPA</a>' +
-            '</div>' +
+            (otaOk ? '' : otaWarningHtml(data.profileType)) +
+            (data.autoBundleIdApplied ? '<div style="font-size:12px;color:var(--green);margin-bottom:10px">✓ Bundle ID aligné automatiquement sur le profil : <code style="font-family:var(--font-mono)">' + escHtml(data.profileBundleId) + '</code></div>' : '') +
+            '<div class="btn-row">' + (otaOk ? otaBtn + dlBtn : dlBtn + otaBtn) + '</div>' +
             '<div class="meta-grid">' +
             '  <div class="meta-item"><div class="meta-k">Application</div><div class="meta-v sans">' + escHtml(data.name || '—') + '</div></div>' +
             '  <div class="meta-item"><div class="meta-k">Version</div><div class="meta-v">' + escHtml(data.version || '—') + '</div></div>' +
+            '  <div class="meta-item"><div class="meta-k">Type de profil</div><div class="meta-v">' + escHtml(data.profileType || '—') + '</div></div>' +
+            '  <div class="meta-item"><div class="meta-k">OTA Safari</div><div class="meta-v">' + (otaOk ? 'Supporté' : 'Bloqué') + '</div></div>' +
             '  <div class="meta-item full"><div class="meta-k">Bundle ID</div><div class="meta-v">' + escHtml(data.bundleId || '—') + '</div></div>' +
             '</div>';
           $('sgnResult').classList.remove('hidden');
