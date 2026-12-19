@@ -1100,7 +1100,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // 1b. Vérificateur en direct (lecture seule) des certificats publics khoindvn.io.vn (sans créer de session)
-    if (method === 'GET' && url.pathname === '/api/khoindvn/certs') {
+    if (method === 'GET' && (url.pathname === '/api/khoindvn/certs' || url.pathname === '/api/certs/check')) {
       const forceRefresh = url.searchParams.get('refresh') === '1';
       try {
         const data = await khoindvnChecker.getStatus(forceRefresh);

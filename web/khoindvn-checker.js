@@ -1,6 +1,6 @@
-// Vérificateur en direct (lecture seule) du statut OCSP Apple des certificats publics khoindvn.io.vn.
-// Ne stocke ni ne redistribue aucune clé privée (.p12) : inspecte uniquement le certificat X.509 public
-// embarqué dans embedded.mobileprovision et interroge le répondeur OCSP officiel d'Apple.
+// Vérificateur multi-portails en direct (lecture seule) du statut OCSP Apple des certificats publics.
+// Ne stocke, n'héberge ni ne redistribue aucune clé privée (.p12) : inspecte uniquement les certificats
+// X.509 publics (embedded.mobileprovision) + APIs publiques de statut, et interroge OCSP Apple.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -9,11 +9,16 @@ const zlib = require('zlib');
 const { execFileSync } = require('child_process');
 
 const APPS_JS_URL = 'https://website.khoindvn.io.vn/apps.js';
+const WSF_PORTAL_URL = 'https://wsfteam.xyz/portal.html';
+const SIDELOADING_API_URL = 'https://sideloading.net/api/certificates/list/all';
+const CERTNEW_FREE_URL = 'https://certnew.com/free';
+const MOBILE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15';
+
 const CACHE_TTL_MS = 15 * 60 * 1000;      // 15 minutes
 const MANUAL_COOLDOWN_MS = 60 * 1000;     // 60 secondes entre deux rafraîchissements manuels
 const CONCURRENCY = 4;
 const REQ_TIMEOUT_MS = 15000;
-const MAX_IPA_STREAM_BYTES = 25 * 1024 * 1024; // 25 Mo max si le serveur ignore Range
+const MAX_IPA_STREAM_BYTES = 25 * 1024 * 1024;
 
 function writeJsonAtomic(filePath, data) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 });
@@ -34,8 +39,9 @@ function readJsonSafe(filePath, fallback) {
 async function fetchWithTimeout(url, opts, timeoutMs) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs || REQ_TIMEOUT_MS);
+  const headers = Object.assign({ 'User-Agent': MOBILE_UA }, (opts && opts.headers) || {});
   try {
-    const res = await fetch(url, Object.assign({ redirect: 'follow', signal: ctrl.signal }, opts || {}));
+    const res = await fetch(url, Object.assign({ redirect: 'follow', signal: ctrl.signal }, opts || {}, { headers }));
     return { res, clear: () => clearTimeout(timer), abort: () => ctrl.abort() };
   } catch (e) {
     clearTimeout(timer);
@@ -72,9 +78,7 @@ function decompressZipEntry(compBuf, method) {
   throw new Error('Méthode ZIP non supportée : ' + method);
 }
 
-// Parse le Central Directory depuis la fin d'un fichier ZIP (buffer contenant l'EOCD)
 function findProvisionInZipTail(tailBuf, totalSize) {
-  // Cherche signature EOCD 0x06054b50 en remontant depuis la fin
   let eocdPos = -1;
   for (let i = tailBuf.length - 22; i >= 0; i--) {
     if (tailBuf.readUInt32LE(i) === 0x06054b50) {
@@ -83,11 +87,9 @@ function findProvisionInZipTail(tailBuf, totalSize) {
     }
   }
   if (eocdPos < 0) return null;
-
   const cdSize = tailBuf.readUInt32LE(eocdPos + 12);
   const cdOffset = tailBuf.readUInt32LE(eocdPos + 16);
   const tailStart = totalSize - tailBuf.length;
-
   if (cdOffset >= tailStart && cdOffset + cdSize <= totalSize) {
     const cdBuf = tailBuf.subarray(cdOffset - tailStart, cdOffset - tailStart + cdSize);
     return scanCentralDirectory(cdBuf);
@@ -129,13 +131,11 @@ function extractEntryFromLocalHeader(buf, offset, compSizeHint, methodHint) {
   return decompressZipEntry(buf.subarray(dataStart, dataStart + compSize), method);
 }
 
-// Extraction depuis un buffer complet ou un stream ZIP (fallback quand le serveur renvoie 200 au lieu de 206)
 function extractProvisionFromFullZip(zipBuf) {
   const info = findProvisionInZipTail(zipBuf, zipBuf.length);
   if (info && info.found) {
     return extractEntryFromLocalHeader(zipBuf, info.found.localOffset, info.found.compSize, info.found.method);
   }
-  // Scan linéaire de secours des en-têtes locaux PK\x03\x04
   let pos = 0;
   while (pos + 30 <= zipBuf.length) {
     if (zipBuf.readUInt32LE(pos) !== 0x04034b50) break;
@@ -156,7 +156,6 @@ function extractProvisionFromFullZip(zipBuf) {
 }
 
 async function fetchEmbeddedProvision(ipaUrl) {
-  // 1. Tente HTTP Range sur les derniers 64 Ko
   const { res, clear, abort } = await fetchWithTimeout(ipaUrl, {
     headers: { Range: 'bytes=-65536' },
   }, REQ_TIMEOUT_MS);
@@ -196,18 +195,14 @@ async function fetchEmbeddedProvision(ipaUrl) {
         return {
           etag: res.headers.get('etag') || null,
           provision: extractEntryFromLocalHeader(entryBuf, 0, entry.compSize, entry.method),
-          usedRange: true,
         };
       } finally {
         eClear();
       }
     }
 
-    if (!res.ok) {
-      throw new Error('Téléchargement IPA HTTP ' + res.status);
-    }
+    if (!res.ok) throw new Error('Téléchargement IPA HTTP ' + res.status);
 
-    // 2. Fallback 200 OK : lecture en flux avec arrêt immédiat dès que embedded.mobileprovision est trouvé
     const etag = res.headers.get('etag') || null;
     const chunks = [];
     let total = 0;
@@ -226,7 +221,6 @@ async function fetchEmbeddedProvision(ipaUrl) {
       }
       chunks.push(chunk);
 
-      // Tente une extraction anticipée via les en-têtes locaux PK\x03\x04 pour couper le flux au plus tôt
       if (linearOk && total - scanPos >= 64) {
         const cur = Buffer.concat(chunks);
         chunks.length = 0;
@@ -246,15 +240,13 @@ async function fetchEmbeddedProvision(ipaUrl) {
             break;
           }
           const dataStart = scanPos + 30 + nameLen + extraLen;
-          if (dataStart + compSize > cur.length) break; // Attend la suite du flux
+          if (dataStart + compSize > cur.length) break;
           const name = cur.subarray(scanPos + 30, scanPos + 30 + nameLen).toString('utf8');
           if (isEmbeddedProvisionPath(name)) {
             abort();
             return {
               etag,
               provision: decompressZipEntry(cur.subarray(dataStart, dataStart + compSize), method),
-              usedRange: false,
-              earlyAbortBytes: total,
             };
           }
           scanPos = dataStart + compSize;
@@ -263,11 +255,7 @@ async function fetchEmbeddedProvision(ipaUrl) {
     }
 
     const fullBuf = Buffer.concat(chunks);
-    return {
-      etag,
-      provision: extractProvisionFromFullZip(fullBuf),
-      usedRange: false,
-    };
+    return { etag, provision: extractProvisionFromFullZip(fullBuf) };
   } finally {
     clear();
   }
@@ -309,7 +297,7 @@ function inspectPublicCert(certPem) {
   const x509 = new crypto.X509Certificate(certPem);
   const commonName = parseSubjectField(x509.subject, 'CN');
   const organization = parseSubjectField(x509.subject, 'O');
-  const serial = String(x509.serialNumber || '').replace(/[:\s]/g, '').toUpperCase();
+  const serial = String(x509.serialNumber || '').replace(/[:\s]/g, '').toUpperCase().replace(/^0+/, '') || '0';
   const notBefore = new Date(x509.validFrom).toISOString();
   const notAfter = new Date(x509.validTo).toISOString();
 
@@ -340,6 +328,15 @@ function inspectPublicCert(certPem) {
   return { commonName, organization, serial, notBefore, notAfter, ocspUri, caIssuerUri };
 }
 
+function normName(s) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/^iphone distribution:\s*/i, '')
+    .replace(/\([^)]*\)/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
 function createKhoindvnChecker({ persistDir }) {
   const caCacheDir = path.join(persistDir, 'apple-ca-cache');
   const resultsCachePath = path.join(persistDir, 'khoindvn-certs.json');
@@ -355,24 +352,19 @@ function createKhoindvnChecker({ persistDir }) {
   async function ensureAppleCaPem(caIssuerUri) {
     const hash = crypto.createHash('sha256').update(caIssuerUri).digest('hex').slice(0, 12);
     const pemPath = path.join(caCacheDir, hash + '.pem');
-    if (fs.existsSync(pemPath) && fs.statSync(pemPath).size > 100) {
-      return pemPath;
-    }
+    if (fs.existsSync(pemPath) && fs.statSync(pemPath).size > 100) return pemPath;
     const { res, clear } = await fetchWithTimeout(caIssuerUri, {}, 12000);
     try {
       if (!res.ok) throw new Error('Téléchargement CA Apple HTTP ' + res.status);
       const buf = Buffer.from(await res.arrayBuffer());
-      let pem;
-      if (buf.toString('utf8', 0, 32).includes('-----BEGIN CERTIFICATE-----')) {
-        pem = buf.toString('utf8');
-      } else {
-        pem = execFileSync('openssl', ['x509', '-inform', 'DER', '-outform', 'PEM'], {
-          input: buf,
-          encoding: 'utf8',
-          stdio: ['pipe', 'pipe', 'pipe'],
-          timeout: 8000,
-        });
-      }
+      const pem = buf.toString('utf8', 0, 32).includes('-----BEGIN CERTIFICATE-----')
+        ? buf.toString('utf8')
+        : execFileSync('openssl', ['x509', '-inform', 'DER', '-outform', 'PEM'], {
+            input: buf,
+            encoding: 'utf8',
+            stdio: ['pipe', 'pipe', 'pipe'],
+            timeout: 8000,
+          });
       const tmp = pemPath + '.tmp.' + process.pid;
       fs.writeFileSync(tmp, pem, { mode: 0o600 });
       fs.renameSync(tmp, pemPath);
@@ -384,7 +376,7 @@ function createKhoindvnChecker({ persistDir }) {
 
   async function queryAppleOcsp(certPem, ocspUri, caIssuerUri) {
     if (!ocspUri || !caIssuerUri) {
-      return { ocspStatus: 'unknown', revokedAt: null, reason: 'URI OCSP ou CA absente du certificat' };
+      return { ocspStatus: 'unknown', revokedAt: null, reason: 'URI OCSP ou CA absente' };
     }
     const issuerPath = await ensureAppleCaPem(caIssuerUri);
     const tmpCert = path.join(caCacheDir, '.cert-' + process.pid + '-' + crypto.randomBytes(4).toString('hex') + '.pem');
@@ -395,9 +387,7 @@ function createKhoindvnChecker({ persistDir }) {
         ['ocsp', '-issuer', issuerPath, '-cert', tmpCert, '-url', ocspUri, '-noverify', '-no_nonce', '-timeout', '10'],
         { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000 }
       );
-      if (/:\s*good\b/i.test(out)) {
-        return { ocspStatus: 'good', revokedAt: null, reason: null };
-      }
+      if (/:\s*good\b/i.test(out)) return { ocspStatus: 'good', revokedAt: null, reason: null };
       if (/:\s*revoked\b/i.test(out)) {
         let revokedAt = null;
         const rm = out.match(/Revocation Time:\s*(.+)/i);
@@ -425,7 +415,59 @@ function createKhoindvnChecker({ persistDir }) {
     }
   }
 
-  async function discoverEntries() {
+  async function extractPublicCertFromManifest(plistUrl) {
+    const { res: pRes, clear: pClear } = await fetchWithTimeout(plistUrl, {}, 12000);
+    let plistXml;
+    try {
+      if (!pRes.ok) throw new Error('Manifest HTTP ' + pRes.status);
+      plistXml = await pRes.text();
+    } finally {
+      pClear();
+    }
+
+    const ipaMatch =
+      plistXml.match(/<key>url<\/key>\s*<string>(https?:\/\/[^<]+\.ipa[^<]*)<\/string>/i) ||
+      plistXml.match(/<string>(https?:\/\/[^<]+\.ipa[^<]*)<\/string>/i);
+    if (!ipaMatch) throw new Error('URL IPA absente du manifest');
+    const ipaUrl = xmlUnesc(ipaMatch[1]).trim();
+
+    let etag = null;
+    try {
+      const { res: hRes, clear: hClear } = await fetchWithTimeout(ipaUrl, { method: 'HEAD' }, 8000);
+      try {
+        if (hRes.ok) etag = hRes.headers.get('etag') || null;
+      } finally {
+        hClear();
+      }
+    } catch (_) {}
+
+    let cached = publicCertCache[ipaUrl];
+    if (!cached || (etag && cached.etag && cached.etag !== etag) || !cached.certPem) {
+      const extracted = await fetchEmbeddedProvision(ipaUrl);
+      const mp = parseMobileprovision(extracted.provision);
+      cached = {
+        etag: extracted.etag || etag || null,
+        certPem: mp.certPem,
+        teamName: mp.teamName,
+        profileName: mp.profileName,
+        profileExpires: mp.profileExpires,
+        isEnterprise: mp.isEnterprise,
+      };
+      publicCertCache[ipaUrl] = cached;
+    }
+
+    const meta = inspectPublicCert(cached.certPem);
+    return {
+      certPem: cached.certPem,
+      meta,
+      teamName: cached.teamName,
+      profileExpires: cached.profileExpires,
+      isEnterprise: !!cached.isEnterprise,
+    };
+  }
+
+  // ---- Adaptateur 1 : khoindvn.io.vn ----
+  async function discoverKhoindvn() {
     const { res, clear } = await fetchWithTimeout(APPS_JS_URL, {}, 12000);
     let body;
     try {
@@ -434,11 +476,9 @@ function createKhoindvnChecker({ persistDir }) {
     } finally {
       clear();
     }
-
     const m = body.match(/window\.apps\s*=\s*(\{[\s\S]*?\})\s*;\s*\}\)\(\)/);
-    if (!m) throw new Error('Format window.apps inattendu dans apps.js');
+    if (!m) throw new Error('Format window.apps inattendu');
     const apps = JSON.parse(m[1]);
-
     const byLabel = new Map();
     for (const listName of ['esign', 'ksign']) {
       for (const item of (apps[listName] || [])) {
@@ -447,106 +487,117 @@ function createKhoindvnChecker({ persistDir }) {
         if (!label || !pm) continue;
         const key = label.toLowerCase();
         if (!byLabel.has(key)) {
-          byLabel.set(key, { label, plistUrl: pm[1] });
+          byLabel.set(key, { kind: 'manifest', sourceId: 'khoindvn.io.vn', label, plistUrl: pm[1] });
         }
       }
     }
     return Array.from(byLabel.values());
   }
 
-  async function checkOneEntry(entry) {
-    const checkedAt = new Date().toISOString();
+  // ---- Adaptateur 2 : wsfteam.xyz (WSF Team) ----
+  async function discoverWsfTeam() {
+    const { res, clear } = await fetchWithTimeout(WSF_PORTAL_URL, {}, 12000);
+    let body;
     try {
-      // 1. Lire le manifest .plist pour obtenir l'URL .ipa
-      const { res: pRes, clear: pClear } = await fetchWithTimeout(entry.plistUrl, {}, 12000);
-      let plistXml;
-      try {
-        if (!pRes.ok) throw new Error('Manifest HTTP ' + pRes.status);
-        plistXml = await pRes.text();
-      } finally {
-        pClear();
-      }
+      if (!res.ok) throw new Error('portal.html HTTP ' + res.status);
+      body = await res.text();
+    } finally {
+      clear();
+    }
+    const out = [];
+    const seen = new Set();
+    for (const m of body.matchAll(/triggerInstall\(['"]([^'"]+)['"]\)[^>]*>([^<]+)/g)) {
+      const plistUrl = m[1].trim();
+      const label = m[2].replace(/^Portal\s*-\s*/i, '').trim();
+      if (!/^https?:\/\//.test(plistUrl) || seen.has(plistUrl)) continue;
+      seen.add(plistUrl);
+      out.push({ kind: 'manifest', sourceId: 'wsfteam.xyz', label: label || 'WSF', plistUrl });
+    }
+    return out;
+  }
 
-      const ipaMatch =
-        plistXml.match(/<key>url<\/key>\s*<string>(https?:\/\/[^<]+\.ipa[^<]*)<\/string>/i) ||
-        plistXml.match(/<string>(https?:\/\/[^<]+\.ipa[^<]*)<\/string>/i);
-      if (!ipaMatch) throw new Error('URL IPA absente du manifest');
-      const ipaUrl = xmlUnesc(ipaMatch[1]).trim();
-
-      // 2. Vérifie via HEAD ETag si le certificat public X.509 est déjà en cache local
-      let etag = null;
-      try {
-        const { res: hRes, clear: hClear } = await fetchWithTimeout(ipaUrl, { method: 'HEAD' }, 8000);
-        try {
-          if (hRes.ok) etag = hRes.headers.get('etag') || null;
-        } finally {
-          hClear();
-        }
-      } catch (_) {}
-
-      const cacheKey = ipaUrl;
-      let cached = publicCertCache[cacheKey];
-      if (!cached || (etag && cached.etag && cached.etag !== etag) || !cached.certPem) {
-        const extracted = await fetchEmbeddedProvision(ipaUrl);
-        const mp = parseMobileprovision(extracted.provision);
-        cached = {
-          etag: extracted.etag || etag || null,
-          certPem: mp.certPem,
-          teamName: mp.teamName,
-          profileName: mp.profileName,
-          profileExpires: mp.profileExpires,
-          isEnterprise: mp.isEnterprise,
-        };
-        publicCertCache[cacheKey] = cached;
-      }
-
-      // 3. Inspection X.509 + requête OCSP Apple en direct
-      const meta = inspectPublicCert(cached.certPem);
-      const ocsp = await queryAppleOcsp(cached.certPem, meta.ocspUri, meta.caIssuerUri);
-      const nowMs = Date.now();
-      const isExpired = new Date(meta.notAfter).getTime() < nowMs;
+  // ---- Adaptateur 3 : sideloading.net (NexSideloading API publique lecture seule) ----
+  async function discoverSideloading() {
+    const { res, clear } = await fetchWithTimeout(SIDELOADING_API_URL, {}, 12000);
+    let data;
+    try {
+      if (!res.ok) throw new Error('API HTTP ' + res.status);
+      data = await res.json();
+    } finally {
+      clear();
+    }
+    if (!Array.isArray(data)) throw new Error('Format JSON inattendu');
+    const nowMs = Date.now();
+    return data.map((item) => {
+      const label = String(item.nickname || item.name || 'Certificat').trim();
+      const rawStatus = String(item.status || '').toLowerCase();
+      const nb = item.valid_from ? new Date(item.valid_from) : null;
+      const na = item.valid_to ? new Date(item.valid_to) : null;
+      const notBefore = nb && !isNaN(nb.getTime()) ? nb.toISOString() : null;
+      const notAfter = na && !isNaN(na.getTime()) ? na.toISOString() : null;
+      const isExpired = notAfter ? (new Date(notAfter).getTime() < nowMs) : false;
 
       let status = 'unknown';
-      if (ocsp.ocspStatus === 'revoked') {
-        status = 'revoked';
-      } else if (isExpired) {
-        status = 'expired';
-      } else if (ocsp.ocspStatus === 'good') {
-        status = 'signed';
-      }
+      if (/revok/.test(rawStatus)) status = 'revoked';
+      else if (isExpired || /expir/.test(rawStatus)) status = 'expired';
+      else if (/sign|valid|good|active/.test(rawStatus)) status = 'signed';
 
       return {
-        label: entry.label,
-        commonName: meta.commonName,
-        organization: meta.organization,
-        teamName: cached.teamName,
-        serial: meta.serial,
-        notBefore: meta.notBefore,
-        notAfter: meta.notAfter,
-        profileExpires: cached.profileExpires,
-        isEnterprise: !!cached.isEnterprise,
+        kind: 'api',
+        sourceId: 'sideloading.net',
+        label,
+        commonName: item.name ? ('iPhone Distribution: ' + item.name) : null,
+        organization: item.name || null,
+        teamName: item.name || null,
+        notBefore,
+        notAfter,
+        isEnterprise: true,
         status,
-        revokedAt: ocsp.revokedAt,
-        reason: status === 'unknown' ? (ocsp.reason || 'Indisponible') : null,
-        checkedAt,
       };
-    } catch (e) {
-      return {
-        label: entry.label,
-        commonName: null,
-        organization: null,
-        teamName: null,
-        serial: null,
-        notBefore: null,
-        notAfter: null,
-        profileExpires: null,
-        isEnterprise: false,
-        status: 'unknown',
-        revokedAt: null,
-        reason: e && e.message ? e.message.slice(0, 120) : 'Erreur lors de la vérification',
-        checkedAt,
-      };
+    });
+  }
+
+  // ---- Adaptateur 4 : certnew.com/free (Next.js RSC lecture seule) ----
+  async function discoverCertnew() {
+    const { res, clear } = await fetchWithTimeout(CERTNEW_FREE_URL, {}, 12000);
+    let body;
+    try {
+      if (!res.ok) throw new Error('certnew.com/free HTTP ' + res.status);
+      body = await res.text();
+    } finally {
+      clear();
     }
+    // Extrait le tableau JSON "certs":[...] depuis le payload RSC Next.js
+    const m = body.match(/\\"certs\\":(\[[\s\S]*?\])(?:,\\"apps\\"|,\})/) || body.match(/"certs":(\[[\s\S]*?\])(?:,"apps"|,})/);
+    if (!m) return [];
+    let rawJson = m[1];
+    if (rawJson.includes('\\"')) rawJson = rawJson.replace(/\\"/g, '"');
+    let arr = [];
+    try { arr = JSON.parse(rawJson); } catch (_) { return []; }
+    if (!Array.isArray(arr)) return [];
+    const nowMs = Date.now();
+    return arr.map((item) => {
+      const label = String(item.name || item.title || 'CertNew').trim();
+      const na = item.expiresAt || item.validTo ? new Date(item.expiresAt || item.validTo) : null;
+      const notAfter = na && !isNaN(na.getTime()) ? na.toISOString() : null;
+      const rawStatus = String(item.status || '').toLowerCase();
+      let status = 'unknown';
+      if (/revok/.test(rawStatus)) status = 'revoked';
+      else if (notAfter && new Date(notAfter).getTime() < nowMs) status = 'expired';
+      else if (/sign|active|live|good/.test(rawStatus)) status = 'signed';
+      return {
+        kind: 'api',
+        sourceId: 'certnew.com',
+        label,
+        commonName: item.commonName || null,
+        organization: item.organization || label,
+        teamName: item.teamName || null,
+        notBefore: null,
+        notAfter,
+        isEnterprise: true,
+        status,
+      };
+    });
   }
 
   async function runWithConcurrency(items, limit, fn) {
@@ -571,6 +622,12 @@ function createKhoindvnChecker({ persistDir }) {
       const oa = order[a.status] != null ? order[a.status] : 9;
       const ob = order[b.status] != null ? order[b.status] : 9;
       if (oa !== ob) return oa - ob;
+      // Pour les révoqués : les plus récemment révoqués en premier
+      if (a.status === 'revoked' && b.status === 'revoked') {
+        const ra = a.revokedAt ? new Date(a.revokedAt).getTime() : 0;
+        const rb = b.revokedAt ? new Date(b.revokedAt).getTime() : 0;
+        if (ra !== rb) return rb - ra;
+      }
       return String(a.label || '').localeCompare(String(b.label || ''), 'fr');
     });
   }
@@ -589,16 +646,166 @@ function createKhoindvnChecker({ persistDir }) {
   async function refreshNow() {
     if (refreshPromise) return refreshPromise;
     refreshPromise = (async () => {
-      const entries = await discoverEntries();
-      const checked = await runWithConcurrency(entries, CONCURRENCY, checkOneEntry);
-      const sorted = sortCerts(checked);
+      const checkedAt = new Date().toISOString();
+      const adapters = [
+        { id: 'khoindvn.io.vn', name: 'khoindvn', fn: discoverKhoindvn },
+        { id: 'wsfteam.xyz', name: 'WSF Team', fn: discoverWsfTeam },
+        { id: 'sideloading.net', name: 'NexSideloading', fn: discoverSideloading },
+        { id: 'certnew.com', name: 'CertNew', fn: discoverCertnew },
+      ];
+
+      // 1. Découverte parallèle isolée par source
+      const sourceStatuses = [];
+      const manifestTasks = [];
+      const apiItems = [];
+
+      await Promise.all(
+        adapters.map(async (ad) => {
+          try {
+            const items = await ad.fn();
+            sourceStatuses.push({ id: ad.id, name: ad.name, count: items.length, ok: true, error: null });
+            for (const it of items) {
+              if (it.kind === 'manifest') manifestTasks.push(it);
+              else apiItems.push(it);
+            }
+          } catch (e) {
+            sourceStatuses.push({
+              id: ad.id,
+              name: ad.name,
+              count: 0,
+              ok: false,
+              error: e && e.message ? e.message.slice(0, 120) : 'Erreur réseau',
+            });
+          }
+        })
+      );
+
+      // Ordre stable des sources
+      const srcOrder = { 'khoindvn.io.vn': 0, 'wsfteam.xyz': 1, 'sideloading.net': 2, 'certnew.com': 3 };
+      sourceStatuses.sort((a, b) => (srcOrder[a.id] ?? 9) - (srcOrder[b.id] ?? 9));
+
+      // 2. Extraction des certificats X.509 publics depuis les manifests (concurrence 4)
+      const extractedList = await runWithConcurrency(manifestTasks, CONCURRENCY, async (task) => {
+        try {
+          const ex = await extractPublicCertFromManifest(task.plistUrl);
+          return { ok: true, task, ex };
+        } catch (e) {
+          return { ok: false, task, error: e && e.message ? e.message.slice(0, 120) : 'Extraction échouée' };
+        }
+      });
+
+      // 3. Déduplication par numéro de série X.509 avant d'interroger OCSP Apple
+      const bySerial = new Map();
+      const failedManifests = [];
+      for (const r of extractedList) {
+        if (!r.ok) {
+          failedManifests.push({
+            label: r.task.label,
+            commonName: null,
+            organization: null,
+            teamName: null,
+            serial: null,
+            notBefore: null,
+            notAfter: null,
+            profileExpires: null,
+            isEnterprise: false,
+            status: 'unknown',
+            revokedAt: null,
+            reason: r.error,
+            sources: [r.task.sourceId],
+            checkedAt,
+          });
+          continue;
+        }
+        const serial = r.ex.meta.serial;
+        if (bySerial.has(serial)) {
+          const existing = bySerial.get(serial);
+          if (!existing.sources.includes(r.task.sourceId)) {
+            existing.sources.push(r.task.sourceId);
+          }
+        } else {
+          bySerial.set(serial, {
+            label: r.task.label,
+            ex: r.ex,
+            sources: [r.task.sourceId],
+          });
+        }
+      }
+
+      // 4. Requête OCSP Apple en direct pour chaque certificat X.509 unique (concurrence 4)
+      const uniqueEntries = Array.from(bySerial.values());
+      const ocspChecked = await runWithConcurrency(uniqueEntries, CONCURRENCY, async (u) => {
+        const meta = u.ex.meta;
+        const ocsp = await queryAppleOcsp(u.ex.certPem, meta.ocspUri, meta.caIssuerUri);
+        const isExpired = new Date(meta.notAfter).getTime() < Date.now();
+        let status = 'unknown';
+        if (ocsp.ocspStatus === 'revoked') status = 'revoked';
+        else if (isExpired) status = 'expired';
+        else if (ocsp.ocspStatus === 'good') status = 'signed';
+
+        return {
+          label: u.label,
+          commonName: meta.commonName,
+          organization: meta.organization,
+          teamName: u.ex.teamName,
+          serial: meta.serial,
+          notBefore: meta.notBefore,
+          notAfter: meta.notAfter,
+          profileExpires: u.ex.profileExpires,
+          isEnterprise: u.ex.isEnterprise,
+          status,
+          revokedAt: ocsp.revokedAt,
+          reason: status === 'unknown' ? (ocsp.reason || 'Indisponible') : null,
+          sources: u.sources,
+          checkedAt,
+        };
+      });
+
+      // 5. Fusion des entrées API lecture seule (ex. NexSideloading) sans créer de doublon exact
+      const merged = ocspChecked.slice();
+      for (const apiItem of apiItems) {
+        const nApi = normName(apiItem.organization || apiItem.label);
+        const apiExpMs = apiItem.notAfter ? new Date(apiItem.notAfter).getTime() : 0;
+        const match = merged.find((c) => {
+          const nC = normName(c.organization || c.commonName || c.label);
+          if (!nApi || !nC || nApi !== nC) return false;
+          // Fusionne seulement si le label exact correspond (ou même date d'expiration à 48h près)
+          const sameLabel = c.label.toLowerCase() === apiItem.label.toLowerCase();
+          const cExpMs = c.notAfter ? new Date(c.notAfter).getTime() : 0;
+          const sameExp = apiExpMs > 0 && cExpMs > 0 && Math.abs(apiExpMs - cExpMs) < 48 * 3600 * 1000;
+          return sameLabel && sameExp;
+        });
+        if (match) {
+          if (!match.sources.includes(apiItem.sourceId)) match.sources.push(apiItem.sourceId);
+        } else {
+          merged.push({
+            label: apiItem.label,
+            commonName: apiItem.commonName,
+            organization: apiItem.organization,
+            teamName: apiItem.teamName,
+            serial: null,
+            notBefore: apiItem.notBefore,
+            notAfter: apiItem.notAfter,
+            profileExpires: null,
+            isEnterprise: !!apiItem.isEnterprise,
+            status: apiItem.status,
+            revokedAt: null,
+            reason: null,
+            sources: [apiItem.sourceId],
+            checkedAt,
+          });
+        }
+      }
+
+      const allCerts = sortCerts(merged.concat(failedManifests));
       const payload = {
         ok: true,
-        source: 'khoindvn.io.vn',
-        checkedAt: new Date().toISOString(),
+        source: 'multi',
+        checkedAt,
         refreshing: false,
-        summary: buildSummary(sorted),
-        certs: sorted,
+        summary: buildSummary(allCerts),
+        sources: sourceStatuses,
+        certs: allCerts,
       };
       cachedResult = payload;
       try { writeJsonAtomic(resultsCachePath, payload); } catch (_) {}

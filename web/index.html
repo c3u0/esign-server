@@ -993,6 +993,11 @@
       color: var(--fg-muted);
     }
 
+    .chk-pill.src {
+      color: #d4d4d4;
+      border-color: var(--border-strong);
+    }
+
     @media (max-width: 480px) {
       .chk-summary { grid-template-columns: repeat(2, 1fr); }
     }
@@ -1028,7 +1033,7 @@
   <main class="wrap">
     <div class="tab-bar" role="tablist" aria-label="Navigation">
       <button type="button" class="tab-btn active" id="tabGenBtn" role="tab" aria-selected="true">Générateur</button>
-      <button type="button" class="tab-btn" id="tabChkBtn" role="tab" aria-selected="false">Checker khoindvn</button>
+      <button type="button" class="tab-btn" id="tabChkBtn" role="tab" aria-selected="false">Checker Certificats</button>
     </div>
 
     <div id="panelGen">
@@ -1248,15 +1253,15 @@
 
     </div><!-- /#panelGen -->
 
-    <!-- PANEL 2 : CHECKER KHOINDVN (LECTURE SEULE / OCSP APPLE) -->
+    <!-- PANEL 2 : CHECKER CERTIFICATS MULTI-PORTAILS (LECTURE SEULE / OCSP APPLE) -->
     <div id="panelChk" class="hidden">
       <section class="hero" style="margin-bottom:16px">
         <div class="hero-eyebrow">
           <span class="dot"></span>
-          <span>OCSP Apple en direct · source khoindvn.io.vn</span>
+          <span>OCSP Apple en direct · multi-portails</span>
         </div>
-        <h1>Checker khoindvn</h1>
-        <p>Statut en temps réel des certificats publics listés sur <code style="font-family:var(--font-mono);color:#fff">khoindvn.io.vn</code>, vérifiés directement auprès du serveur OCSP officiel d’Apple.</p>
+        <h1>Checker Certificats</h1>
+        <p>Statut en temps réel des certificats publics recensés sur <code style="font-family:var(--font-mono);color:#fff">khoindvn</code>, <code style="font-family:var(--font-mono);color:#fff">WSF Team</code>, <code style="font-family:var(--font-mono);color:#fff">NexSideloading</code> et <code style="font-family:var(--font-mono);color:#fff">CertNew</code>, vérifiés directement via OCSP Apple.</p>
       </section>
 
       <section class="card">
@@ -1275,6 +1280,8 @@
           </div>
           <button type="button" class="btn-ghost-sm" id="btnChkRefresh">Rafraîchir</button>
         </div>
+
+        <div class="chk-filters" id="chkSourceFilters" role="group" aria-label="Filtrer par portail" style="margin-bottom:12px"></div>
 
         <div class="chk-meta-row">
           <span id="chkCheckedAt">Clique sur l’onglet pour lancer la vérification…</span>
@@ -1707,7 +1714,14 @@
       // ---- Onglets & Checker khoindvn (lazy-load) ----
       let chkData = null;
       let chkFilter = 'all';
+      let chkSource = 'all';
       let chkLoading = false;
+      const SOURCE_LABELS = {
+        'khoindvn.io.vn': 'khoindvn',
+        'wsfteam.xyz': 'WSF Team',
+        'sideloading.net': 'NexSideloading',
+        'certnew.com': 'CertNew',
+      };
 
       function fmtParisShort(iso) {
         if (!iso) return '—';
@@ -1738,11 +1752,33 @@
           ? ('Cache actif (' + chkData.cooldownSec + 's)')
           : '';
 
+        // Filtres par portail (source)
+        const sfWrap = $('chkSourceFilters');
+        sfWrap.innerHTML = '';
+        const srcDefs = [{ id: 'all', label: 'Toutes (' + (s.total || 0) + ')' }];
+        for (const src of (chkData.sources || [])) {
+          if (src.count > 0) {
+            srcDefs.push({ id: src.id, label: (src.name || src.id) + ' (' + src.count + ')' });
+          }
+        }
+        for (const def of srcDefs) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chk-filter' + (chkSource === def.id ? ' active' : '');
+          b.textContent = def.label;
+          b.addEventListener('click', () => {
+            chkSource = def.id;
+            renderKhoindvn();
+          });
+          sfWrap.appendChild(b);
+        }
+
         const list = $('chkList');
         list.innerHTML = '';
         const items = (chkData.certs || []).filter((c) => {
-          if (chkFilter === 'signed') return c.status === 'signed';
-          if (chkFilter === 'revoked') return c.status === 'revoked';
+          if (chkFilter === 'signed' && c.status !== 'signed') return false;
+          if (chkFilter === 'revoked' && c.status !== 'revoked') return false;
+          if (chkSource !== 'all' && !(Array.isArray(c.sources) && c.sources.includes(chkSource))) return false;
           return true;
         });
 
@@ -1750,7 +1786,7 @@
           const empty = document.createElement('div');
           empty.style.cssText = 'text-align:center;padding:22px 10px;color:var(--fg-muted);font-size:13px;';
           empty.textContent = chkFilter === 'signed'
-            ? 'Aucun certificat actif actuellement sur khoindvn.io.vn.'
+            ? 'Aucun certificat actif actuellement sur ces portails.'
             : 'Aucun certificat dans cette catégorie.';
           list.appendChild(empty);
           return;
@@ -1801,6 +1837,13 @@
           typePill.textContent = c.isEnterprise ? 'Enterprise' : 'Ad Hoc';
           det.appendChild(typePill);
 
+          for (const srcId of (c.sources || [])) {
+            const sp = document.createElement('span');
+            sp.className = 'chk-pill src';
+            sp.textContent = SOURCE_LABELS[srcId] || srcId;
+            det.appendChild(sp);
+          }
+
           if (c.notAfter) {
             const exp = document.createElement('span');
             exp.textContent = 'Expire le ' + fmtParisDate(c.notAfter);
@@ -1831,7 +1874,7 @@
         $('btnChkRefresh').disabled = true;
         $('btnChkRefresh').textContent = 'Vérification…';
         try {
-          const url = '/api/khoindvn/certs' + (forceRefresh ? '?refresh=1' : '');
+          const url = '/api/certs/check' + (forceRefresh ? '?refresh=1' : '');
           chkData = await api(url, { method: 'GET' });
           renderKhoindvn();
         } catch (e) {
