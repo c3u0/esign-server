@@ -142,7 +142,10 @@ login_once() {
 }
 
 login() {
-  : "${APPLE_PASSWORD:?APPLE_PASSWORD manquant}"
+  if [ -z "${APPLE_PASSWORD:-}" ]; then
+    echo "SESSION_EXPIRED_NO_PASSWORD: Ta session Apple enregistrée a expiré côté Apple. Entre ton mot de passe une fois pour la renouveler."
+    return 2
+  fi
   local pw="$APPLE_PASSWORD"
   local tried=0 max_tries=6 srv rc=1
 
@@ -175,12 +178,16 @@ login() {
 }
 
 if [ "$known" = 1 ]; then
-  echo "Session déjà enregistrée pour ce compte Apple."
+  echo "Session déjà enregistrée pour ce compte Apple (reconnexion automatique)."
   if [ -n "$ACTIVE_ANISETTE" ]; then
     export ANISETTE_URL="$ACTIVE_ANISETTE"
     [ -s "$DATA/PlumeImpactor/state.plist" ] || seed_anisette_state "$ACTIVE_ANISETTE"
   fi
 else
+  if [ -z "${APPLE_PASSWORD:-}" ]; then
+    echo "SESSION_EXPIRED_NO_PASSWORD: Aucune session Apple active trouvée. Entre ton mot de passe Apple pour te connecter."
+    exit 2
+  fi
   echo "Connexion au compte Apple..."
   if ! login; then
     echo "Login failed"
@@ -195,9 +202,13 @@ if "$EXPORT" "$UDID" "$BUNDLE_ID" "$OUT" </dev/null; then
 else
   rc=$?
   if [ "$known" = 1 ]; then
-    echo "Session enregistrée inutilisable, nouvelle connexion..."
     rm -rf "$DATA/PlumeImpactor"
     mkdir -p "$DATA/PlumeImpactor"
+    if [ -z "${APPLE_PASSWORD:-}" ]; then
+      echo "SESSION_EXPIRED_NO_PASSWORD: Ta session Apple enregistrée a expiré côté Apple. Entre ton mot de passe une fois pour la renouveler."
+      exit 2
+    fi
+    echo "Session enregistrée inutilisable, nouvelle connexion..."
     if ! login; then
       echo "Login failed"
       exit 1

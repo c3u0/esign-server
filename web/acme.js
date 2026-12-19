@@ -56,7 +56,7 @@ function signMobileconfigWithFiles(xmlString, certPath, keyPath, chainPath) {
   });
 }
 
-function createAcmeManager({ rootDir }) {
+function createAcmeManager({ rootDir, acmeDir } = {}) {
   const disabled = process.env.ACME_DISABLE === '1';
   let domain = (process.env.ACME_DOMAIN || '').trim();
   if (!domain && process.env.PUBLIC_URL) {
@@ -66,7 +66,7 @@ function createAcmeManager({ rootDir }) {
     } catch (_) {}
   }
   const email = (process.env.ACME_EMAIL || 'sarhan85@mail.grokbot.com').trim();
-  const dir = process.env.ACME_DIR || path.join(rootDir, 'data', 'acme');
+  const dir = process.env.ACME_DIR || acmeDir || path.join(rootDir, 'data', 'acme');
   const useStaging = process.env.ACME_STAGING === '1';
 
   const accountKeyPath = path.join(dir, 'account.key');
@@ -180,13 +180,22 @@ function createAcmeManager({ rootDir }) {
     }
   }
 
+  // Charge immédiatement un certificat Let's Encrypt déjà présent sur le volume persistant
+  if (!disabled && domain) {
+    loadExistingCert();
+  }
+
   function startBackground() {
     if (disabled || !domain) return;
-    loadExistingCert();
-    // Laisse 3s au serveur HTTP / Railway pour router le trafic avant le challenge HTTP-01
-    setTimeout(() => {
-      ensureCert().catch(() => {});
-    }, 3000).unref();
+    const existing = loadExistingCert();
+    if (existing && existing.valid && !existing.needsRenewal) {
+      console.log('[acme] Certificat persistant réutilisé pour ' + domain + ' (expire le ' + existing.expiresAt + ')');
+    } else {
+      // Laisse 3s au serveur HTTP / Railway pour router le trafic avant le challenge HTTP-01
+      setTimeout(() => {
+        ensureCert().catch(() => {});
+      }, 3000).unref();
+    }
 
     // Vérification de renouvellement toutes les 12 heures
     setInterval(() => {
@@ -221,6 +230,7 @@ function createAcmeManager({ rootDir }) {
   }
 
   return {
+    dir,
     startBackground,
     ensureCert,
     getChallenge,

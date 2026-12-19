@@ -13,3 +13,4 @@ web/token.txt
 __pycache__/
 *.pyc
 cache/
+persist/

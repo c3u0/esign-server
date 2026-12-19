@@ -30,7 +30,7 @@ function serverHash(url) {
 }
 
 function createAnisetteManager({ rootDir, binPath, cacheDir }) {
-  const CACHE_DIR = cacheDir || path.join(rootDir, 'cache', 'anisette');
+  const CACHE_DIR = cacheDir || process.env.ANISETTE_CACHE_DIR || path.join(rootDir, 'cache', 'anisette');
   fs.mkdirSync(CACHE_DIR, { recursive: true, mode: 0o700 });
 
   const envPool = (process.env.ANISETTE_POOL || '')

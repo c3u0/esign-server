@@ -16,7 +16,7 @@ COPY bin/ /app/bin/
 COPY run.sh /app/run.sh
 COPY web/ /app/web/
 RUN chmod +x /app/run.sh /app/bin/plumesign /app/bin/esign-export \
-    && mkdir -p /app/sessions /app/data /app/data/acme /app/out /app/cache/anisette
+    && mkdir -p /app/persist /app/sessions /app/data /app/data/acme /app/out /app/cache/anisette
 
 ENV HOST=0.0.0.0 \
     PORT=10000 \
@@ -24,7 +24,7 @@ ENV HOST=0.0.0.0 \
     PUBLIC_URL=https://esign-proxy.sarhan85.workers.dev \
     ACME_EMAIL=sarhan85@mail.grokbot.com \
     MAX_CONCURRENT_JOBS=5 \
-    SESSION_TTL_MIN=45 \
+    SESSION_TTL_DAYS=30 \
     LANG=C.UTF-8
 
 EXPOSE 10000
