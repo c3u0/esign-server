@@ -788,7 +788,7 @@
     /* ---- Top Tab Switcher ---- */
     .tab-bar {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 6px;
       padding: 4px;
       border-radius: var(--radius-lg);
@@ -1002,6 +1002,81 @@
       .chk-summary { grid-template-columns: repeat(2, 1fr); }
     }
 
+    /* ---- Outils cert.fish ---- */
+    .tool-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tool-card-btn {
+      padding: 12px 10px;
+      border-radius: var(--radius);
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--fg-muted);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-family: var(--font-sans);
+      transition: border-color .15s, background .15s, color .15s;
+    }
+
+    .tool-card-btn:hover { border-color: var(--border-strong); color: var(--fg); }
+    .tool-card-btn.active {
+      background: var(--secondary);
+      border-color: #fff;
+      color: var(--fg);
+    }
+
+    .tool-card-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--fg-dim);
+    }
+    .tool-card-btn.active .tool-card-tag { color: var(--green); }
+    .tool-card-title { font-size: 13px; font-weight: 600; color: inherit; }
+
+    .file-input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: var(--radius);
+      border: 1px dashed var(--border-strong);
+      background: var(--bg-deep);
+      color: var(--fg-muted);
+      font-size: 12.5px;
+      font-family: var(--font-mono);
+    }
+
+    .udid-list {
+      max-height: 160px;
+      overflow: auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.6;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      color: #c8c8c8;
+      margin-top: 8px;
+      word-break: break-all;
+    }
+
+    .ent-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .tool-nav { grid-template-columns: 1fr; }
+    }
+
     .hidden { display: none !important; }
 
     @media (max-width: 520px) {
@@ -1033,7 +1108,8 @@
   <main class="wrap">
     <div class="tab-bar" role="tablist" aria-label="Navigation">
       <button type="button" class="tab-btn active" id="tabGenBtn" role="tab" aria-selected="true">Générateur</button>
-      <button type="button" class="tab-btn" id="tabChkBtn" role="tab" aria-selected="false">Checker Certificats</button>
+      <button type="button" class="tab-btn" id="tabChkBtn" role="tab" aria-selected="false">Checker</button>
+      <button type="button" class="tab-btn" id="tabToolsBtn" role="tab" aria-selected="false">Outils</button>
     </div>
 
     <div id="panelGen">
@@ -1296,6 +1372,144 @@
       </section>
     </div>
 
+    <!-- PANEL 3 : OUTILS (INSPIRÉ DE CERT.FISH/TOOLS) -->
+    <div id="panelTools" class="hidden">
+      <section class="hero" style="margin-bottom:16px">
+        <div class="hero-eyebrow">
+          <span class="dot"></span>
+          <span>Gratuit · sans compte · aucun fichier conservé</span>
+        </div>
+        <h1>Outils iOS</h1>
+        <p>Vérifie un certificat <code style="font-family:var(--font-mono);color:#fff">.p12</code> en direct via OCSP Apple, récupère ton UDID depuis Safari ou signe une IPA avec ton propre certificat.</p>
+      </section>
+
+      <div class="tool-nav" role="tablist" aria-label="Outils">
+        <button type="button" class="tool-card-btn active" id="subToolInspectBtn" data-subtool="inspect">
+          <span class="tool-card-tag">.p12 → statut</span>
+          <span class="tool-card-title">Vérifier un certificat</span>
+        </button>
+        <button type="button" class="tool-card-btn" id="subToolUdidBtn" data-subtool="udid">
+          <span class="tool-card-tag">Safari → UDID</span>
+          <span class="tool-card-title">Trouver mon UDID</span>
+        </button>
+        <button type="button" class="tool-card-btn" id="subToolSignBtn" data-subtool="sign">
+          <span class="tool-card-tag">.zip → .ipa</span>
+          <span class="tool-card-title">Signer une IPA</span>
+        </button>
+      </div>
+
+      <!-- SOUS-OUTIL 1 : VÉRIFIER UN CERTIFICAT (.p12 / .mobileprovision / .zip) -->
+      <section id="subToolInspect" class="card">
+        <div class="card-head">
+          <h2 class="card-title">Vérificateur .p12 &amp; .mobileprovision</h2>
+          <span class="step-tag">OCSP APPLE</span>
+        </div>
+        <p style="margin:0 0 14px;font-size:13px;color:var(--fg-muted);line-height:1.5">
+          Envoie un <code style="font-family:var(--font-mono);color:#fff">.p12</code>, un <code style="font-family:var(--font-mono);color:#fff">.mobileprovision</code>, les deux, ou directement un <code style="font-family:var(--font-mono);color:#fff">.zip</code>. Les fichiers sont supprimés immédiatement après analyse.
+        </p>
+
+        <form id="inspectForm">
+          <div class="field">
+            <label class="lbl" for="insZip">Archive certificat .zip (optionnel)</label>
+            <input id="insZip" class="file-input" type="file" accept=".zip">
+          </div>
+          <div class="field">
+            <label class="lbl" for="insP12">Fichier .p12 (optionnel)</label>
+            <input id="insP12" class="file-input" type="file" accept=".p12,.pfx">
+          </div>
+          <div class="field">
+            <label class="lbl" for="insProf">Fichier .mobileprovision (optionnel)</label>
+            <input id="insProf" class="file-input" type="file" accept=".mobileprovision">
+          </div>
+          <div class="field">
+            <label class="lbl" for="insPw">Mot de passe du .p12 (laisser vide si aucun)</label>
+            <input id="insPw" type="password" autocomplete="off" placeholder="Optionnel">
+          </div>
+          <button type="submit" class="btn btn-primary" id="btnInspect">Vérifier via OCSP Apple</button>
+        </form>
+
+        <div id="insAlert" class="inline-err hidden" style="margin-top:14px"></div>
+        <div id="insResult" class="hidden" style="margin-top:16px"></div>
+      </section>
+
+      <!-- SOUS-OUTIL 2 : TROUVER MON UDID -->
+      <section id="subToolUdid" class="card hidden">
+        <div class="card-head">
+          <h2 class="card-title">Trouver ton UDID iPhone</h2>
+          <span class="step-tag">PROFIL SIGNÉ</span>
+        </div>
+        <p style="margin:0 0 14px;font-size:13.5px;color:var(--fg-muted);line-height:1.5">
+          Récupère l’UDID de ton iPhone ou iPad depuis Safari en 30 secondes grâce au profil signé Let’s Encrypt (badge <strong>Vérifié</strong> sur iOS).
+        </p>
+
+        <div id="toolUdidBox" class="udid-detected hidden">
+          <div class="udid-detected-info">
+            <div class="udid-detected-title"><span class="dot"></span><span id="toolUdidLabel">iPhone détecté</span></div>
+            <div class="udid-detected-val" id="toolUdidVal"></div>
+          </div>
+          <button type="button" class="btn-ghost-sm" id="btnCopyUdid">Copier</button>
+        </div>
+
+        <a href="/udid/profile.mobileconfig" class="btn btn-primary">Télécharger le profil UDID vérifié</a>
+
+        <div class="hint-box" style="margin-top:14px">
+          <strong>Sur iPhone (Safari) :</strong> appuie sur <strong>Autoriser</strong> → ouvre <strong>Réglages → Profil téléchargé → Installer</strong>. Dès ton retour ici, ton UDID s’affiche prêt à copier.<br><br>
+          <strong>Sans profil (câble) :</strong> branche l’iPhone sur un Mac (Finder) ou Windows (Appareils Apple) et clique sur la ligne sous le nom de l’appareil jusqu’à afficher l’UDID.
+        </div>
+      </section>
+
+      <!-- SOUS-OUTIL 3 : SIGNER UNE IPA (.zip / .p12 + .mobileprovision + .ipa) -->
+      <section id="subToolSign" class="card hidden">
+        <div class="card-head">
+          <h2 class="card-title">Signeur d’IPA</h2>
+          <span class="step-tag">OTA + IPA</span>
+        </div>
+        <p style="margin:0 0 14px;font-size:13px;color:var(--fg-muted);line-height:1.5">
+          Signe n’importe quelle application <code style="font-family:var(--font-mono);color:#fff">.ipa</code> (Feather, ESign, etc.) avec ton propre certificat. Ta clé privée est effacée aussitôt la signature terminée.
+        </p>
+
+        <form id="signForm">
+          <div class="field">
+            <label class="lbl" for="sgnIpa">Application .ipa à signer (max 120 Mo)</label>
+            <input id="sgnIpa" class="file-input" type="file" accept=".ipa" required>
+          </div>
+          <div class="field">
+            <label class="lbl" for="sgnZip">Certificat .zip (contenant .p12 + .mobileprovision)</label>
+            <input id="sgnZip" class="file-input" type="file" accept=".zip">
+          </div>
+          <details class="adv">
+            <summary>Ou fournir .p12 + .mobileprovision séparément / options</summary>
+            <div class="adv-body">
+              <div class="field">
+                <label class="lbl" for="sgnP12">Fichier .p12</label>
+                <input id="sgnP12" class="file-input" type="file" accept=".p12,.pfx">
+              </div>
+              <div class="field">
+                <label class="lbl" for="sgnProf">Fichier .mobileprovision</label>
+                <input id="sgnProf" class="file-input" type="file" accept=".mobileprovision">
+              </div>
+              <div class="field">
+                <label class="lbl" for="sgnBundle">Bundle ID personnalisé (optionnel)</label>
+                <input id="sgnBundle" class="mono" type="text" autocomplete="off" placeholder="com.monapp.custom">
+              </div>
+              <div class="field">
+                <label class="lbl" for="sgnName">Nom d’application personnalisé (optionnel)</label>
+                <input id="sgnName" type="text" autocomplete="off" placeholder="Mon App">
+              </div>
+            </div>
+          </details>
+          <div class="field">
+            <label class="lbl" for="sgnPw">Mot de passe du .p12 (laisser vide si aucun)</label>
+            <input id="sgnPw" type="password" autocomplete="off" placeholder="Optionnel">
+          </div>
+          <button type="submit" class="btn btn-primary" id="btnSignIpa">Signer l’IPA</button>
+        </form>
+
+        <div id="sgnAlert" class="inline-err hidden" style="margin-top:14px"></div>
+        <div id="sgnResult" class="hidden" style="margin-top:16px"></div>
+      </section>
+    </div>
+
     <footer class="footer">
       WVX Cert · Session privée conservée <span id="ttlLabel">30 jours</span>.<br>
       Aucune donnée partagée entre les utilisateurs · Mot de passe jamais enregistré sur disque.
@@ -1473,11 +1687,15 @@
           const parts = [st.deviceName, st.udidInfo].filter(Boolean);
           $('udidDeviceLabel').textContent = parts.length ? ('Détecté · ' + parts.join(' · ')) : 'iPhone détecté';
           $('udidDetectedVal').textContent = st.udid;
+          $('toolUdidBox').classList.remove('hidden');
+          $('toolUdidLabel').textContent = parts.length ? ('Détecté · ' + parts.join(' · ')) : 'iPhone détecté';
+          $('toolUdidVal').textContent = st.udid;
           if (!$('udidInput').value.trim()) {
             $('udidInput').value = st.udid;
           }
         } else {
           $('udidDetectedBox').classList.add('hidden');
+          $('toolUdidBox').classList.add('hidden');
         }
         const hasUdid = validateUdidField() || !!st.udid;
 
@@ -1889,13 +2107,18 @@
       }
 
       function switchTab(tab) {
+        const isGen = tab === 'gen';
         const isChk = tab === 'chk';
-        $('panelGen').classList.toggle('hidden', isChk);
+        const isTools = tab === 'tools';
+        $('panelGen').classList.toggle('hidden', !isGen);
         $('panelChk').classList.toggle('hidden', !isChk);
-        $('tabGenBtn').classList.toggle('active', !isChk);
+        $('panelTools').classList.toggle('hidden', !isTools);
+        $('tabGenBtn').classList.toggle('active', isGen);
         $('tabChkBtn').classList.toggle('active', isChk);
-        $('tabGenBtn').setAttribute('aria-selected', String(!isChk));
+        $('tabToolsBtn').classList.toggle('active', isTools);
+        $('tabGenBtn').setAttribute('aria-selected', String(isGen));
         $('tabChkBtn').setAttribute('aria-selected', String(isChk));
+        $('tabToolsBtn').setAttribute('aria-selected', String(isTools));
         if (isChk && !chkData) {
           loadKhoindvn(false);
         }
@@ -1903,6 +2126,176 @@
 
       $('tabGenBtn').addEventListener('click', () => switchTab('gen'));
       $('tabChkBtn').addEventListener('click', () => switchTab('chk'));
+      $('tabToolsBtn').addEventListener('click', () => switchTab('tools'));
+
+      // ---- Sous-onglets Outils ----
+      function switchSubTool(name) {
+        ['inspect', 'udid', 'sign'].forEach((k) => {
+          const panel = $('subTool' + k.charAt(0).toUpperCase() + k.slice(1));
+          const btn = $('subTool' + k.charAt(0).toUpperCase() + k.slice(1) + 'Btn');
+          if (panel) panel.classList.toggle('hidden', k !== name);
+          if (btn) btn.classList.toggle('active', k === name);
+        });
+      }
+      document.querySelectorAll('.tool-card-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchSubTool(btn.getAttribute('data-subtool')));
+      });
+
+      // Copier UDID (Outil UDID)
+      $('btnCopyUdid').addEventListener('click', async () => {
+        const v = $('toolUdidVal').textContent.trim();
+        if (!v) return;
+        try {
+          await navigator.clipboard.writeText(v);
+          $('btnCopyUdid').textContent = 'Copié ✓';
+          setTimeout(() => { $('btnCopyUdid').textContent = 'Copier'; }, 1800);
+        } catch (_) {}
+      });
+
+      // Outil 1 : Vérifier un certificat (.p12 / .mobileprovision / .zip)
+      function escHtml(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function renderInspectResult(d) {
+        const badgeLbl = { signed: '✓ Actif (OCSP)', revoked: '✕ Révoqué (OCSP)', expired: '⚠ Expiré', unknown: '? Inconnu' };
+        let out = '';
+
+        if (d.pairMatch !== null && d.pairMatch !== undefined) {
+          out += d.pairMatch
+            ? '<div class="apple-session-badge"><span class="dot"></span><span>Correspondance exacte : ce .p12 et ce .mobileprovision vont bien ensemble.</span></div>'
+            : '<div class="inline-err">✕ Attention : ce .p12 et ce .mobileprovision ne correspondent PAS (numéros de série différents).</div>';
+        }
+
+        if (d.p12) {
+          if (!d.p12.validPassword) {
+            out += '<div class="inline-err">✕ ' + escHtml(d.p12.error || 'Mot de passe .p12 invalide.') + '</div>';
+          } else {
+            const st = d.p12.status || 'unknown';
+            out += '<div class="chk-card" style="margin-bottom:10px">' +
+              '<div class="chk-card-top"><div><div class="chk-name">Certificat .p12</div><div class="chk-cn">' + escHtml(d.p12.commonName || '—') + '</div></div>' +
+              '<span class="chk-badge ' + escHtml(st) + '">' + escHtml(badgeLbl[st] || '? Inconnu') + '</span></div>' +
+              '<div class="meta-grid" style="margin:10px 0 0">' +
+              '<div class="meta-item"><div class="meta-k">Type</div><div class="meta-v">' + escHtml(d.p12.certType || '—') + '</div></div>' +
+              '<div class="meta-item"><div class="meta-k">Expire le</div><div class="meta-v">' + escHtml(fmtParisDate(d.p12.notAfter)) + '</div></div>' +
+              '<div class="meta-item full"><div class="meta-k">Organisation</div><div class="meta-v sans">' + escHtml(d.p12.organization || '—') + '</div></div>' +
+              '<div class="meta-item full"><div class="meta-k">Numéro de série</div><div class="meta-v">' + escHtml(d.p12.serial || '—') + '</div></div>' +
+              (d.p12.revokedAt ? '<div class="meta-item full"><div class="meta-k">Révoqué le</div><div class="meta-v sans" style="color:#fca5a5">' + escHtml(fmtParisShort(d.p12.revokedAt) + ' (Paris)') + '</div></div>' : '') +
+              (d.p12.ocspReason && st === 'unknown' ? '<div class="meta-item full"><div class="meta-k">Détail OCSP</div><div class="meta-v sans">' + escHtml(d.p12.ocspReason) + '</div></div>' : '') +
+              '</div></div>';
+          }
+        }
+
+        if (d.profile) {
+          const p = d.profile;
+          const pSt = p.ocsp ? p.ocsp.status : (p.isExpired ? 'expired' : 'signed');
+          out += '<div class="chk-card">' +
+            '<div class="chk-card-top"><div><div class="chk-name">Profil .mobileprovision</div><div class="chk-cn">' + escHtml(p.name || '—') + '</div></div>' +
+            '<span class="chk-badge ' + escHtml(pSt) + '">' + escHtml(p.ocsp ? (badgeLbl[pSt] || '?') : (p.isExpired ? '⚠ Expiré' : '✓ Valide')) + '</span></div>' +
+            '<div class="meta-grid" style="margin:10px 0 0">' +
+            '<div class="meta-item"><div class="meta-k">Type</div><div class="meta-v">' + escHtml(p.profileType || '—') + '</div></div>' +
+            '<div class="meta-item"><div class="meta-k">Expire le</div><div class="meta-v">' + escHtml(fmtParisDate(p.expirationDate)) + '</div></div>' +
+            '<div class="meta-item"><div class="meta-k">Équipe</div><div class="meta-v sans">' + escHtml(p.teamName || '—') + '</div></div>' +
+            '<div class="meta-item"><div class="meta-k">Team ID · PPQ</div><div class="meta-v">' + escHtml((p.teamId || '—') + ' · PPQ: ' + (p.ppqCheck ? 'Oui' : 'Non')) + '</div></div>' +
+            '<div class="meta-item full"><div class="meta-k">App ID</div><div class="meta-v">' + escHtml(p.appId || '—') + '</div></div>' +
+            '</div>';
+
+          if (p.devices && p.devices.length > 0) {
+            out += '<details class="adv" style="margin:10px 0 0"><summary>Appareils autorisés (' + p.devices.length + ' UDID)</summary>' +
+              '<div class="adv-body"><div class="udid-list">' + p.devices.map(escHtml).join('<br>') + '</div></div></details>';
+          } else if (p.provisionsAllDevices) {
+            out += '<div style="margin-top:8px;font-size:12px;color:var(--green)">✓ Profil Enterprise : tous les appareils autorisés.</div>';
+          }
+
+          if (p.entitlements && p.entitlements.length > 0) {
+            out += '<div class="ent-wrap">' + p.entitlements.map((e) => '<span class="chk-pill">' + escHtml(e) + '</span>').join('') + '</div>';
+          }
+          out += '</div>';
+        }
+
+        $('insResult').innerHTML = out;
+        $('insResult').classList.remove('hidden');
+      }
+
+      $('inspectForm').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        $('insAlert').classList.add('hidden');
+        $('insResult').classList.add('hidden');
+        const fd = new FormData();
+        if ($('insZip').files[0]) fd.append('zip', $('insZip').files[0]);
+        if ($('insP12').files[0]) fd.append('p12', $('insP12').files[0]);
+        if ($('insProf').files[0]) fd.append('profile', $('insProf').files[0]);
+        if (!$('insZip').files[0] && !$('insP12').files[0] && !$('insProf').files[0]) {
+          $('insAlert').textContent = 'Sélectionne au moins un fichier .p12, .mobileprovision ou .zip.';
+          $('insAlert').classList.remove('hidden');
+          return;
+        }
+        fd.append('password', $('insPw').value || '');
+        $('btnInspect').disabled = true;
+        $('btnInspect').textContent = 'Analyse OCSP en cours…';
+        try {
+          const res = await fetch('/api/tools/inspect', { method: 'POST', body: fd });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || ('Erreur HTTP ' + res.status));
+          renderInspectResult(data);
+        } catch (e) {
+          $('insAlert').textContent = e.message || 'Échec de l’analyse.';
+          $('insAlert').classList.remove('hidden');
+        } finally {
+          $('btnInspect').disabled = false;
+          $('btnInspect').textContent = 'Vérifier via OCSP Apple';
+        }
+      });
+
+      // Outil 3 : Signer une IPA
+      $('signForm').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        $('sgnAlert').classList.add('hidden');
+        $('sgnResult').classList.add('hidden');
+        const ipaFile = $('sgnIpa').files[0];
+        if (!ipaFile) {
+          $('sgnAlert').textContent = 'Sélectionne un fichier .ipa à signer.';
+          $('sgnAlert').classList.remove('hidden');
+          return;
+        }
+        const fd = new FormData();
+        fd.append('ipa', ipaFile);
+        if ($('sgnZip').files[0]) fd.append('zip', $('sgnZip').files[0]);
+        if ($('sgnP12').files[0]) fd.append('p12', $('sgnP12').files[0]);
+        if ($('sgnProf').files[0]) fd.append('profile', $('sgnProf').files[0]);
+        fd.append('password', $('sgnPw').value || '');
+        if ($('sgnBundle').value.trim()) fd.append('customBundleId', $('sgnBundle').value.trim());
+        if ($('sgnName').value.trim()) fd.append('customName', $('sgnName').value.trim());
+
+        $('btnSignIpa').disabled = true;
+        $('btnSignIpa').textContent = 'Signature en cours…';
+        try {
+          const res = await fetch('/api/tools/sign', { method: 'POST', body: fd });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || ('Erreur HTTP ' + res.status));
+          const mb = (Number(data.sizeBytes || 0) / (1024 * 1024)).toFixed(2);
+          $('sgnResult').innerHTML =
+            '<div class="apple-session-badge"><span class="dot"></span><span>IPA signée avec succès (' + escHtml(mb) + ' Mo) · lien valable 15 min</span></div>' +
+            '<div class="btn-row">' +
+            '  <a href="' + escHtml(data.otaUrl) + '" class="btn btn-primary">Installer sur iPhone (OTA)</a>' +
+            '  <a href="' + escHtml(data.downloadUrl) + '" class="btn btn-secondary">Télécharger l’IPA</a>' +
+            '</div>' +
+            '<div class="meta-grid">' +
+            '  <div class="meta-item"><div class="meta-k">Application</div><div class="meta-v sans">' + escHtml(data.name || '—') + '</div></div>' +
+            '  <div class="meta-item"><div class="meta-k">Version</div><div class="meta-v">' + escHtml(data.version || '—') + '</div></div>' +
+            '  <div class="meta-item full"><div class="meta-k">Bundle ID</div><div class="meta-v">' + escHtml(data.bundleId || '—') + '</div></div>' +
+            '</div>';
+          $('sgnResult').classList.remove('hidden');
+          $('sgnPw').value = '';
+        } catch (e) {
+          $('sgnAlert').textContent = e.message || 'Échec de la signature.';
+          $('sgnAlert').classList.remove('hidden');
+        } finally {
+          $('btnSignIpa').disabled = false;
+          $('btnSignIpa').textContent = 'Signer l’IPA';
+        }
+      });
       $('btnChkRefresh').addEventListener('click', () => loadKhoindvn(true));
 
       document.querySelectorAll('.chk-filter').forEach((btn) => {

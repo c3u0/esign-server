@@ -8,6 +8,7 @@ const { spawn, execFileSync } = require('child_process');
 const { createAnisetteManager } = require('./anisette');
 const { createAcmeManager } = require('./acme');
 const { createKhoindvnChecker } = require('./khoindvn-checker');
+const { parseMultipart, inspectCertificateFiles, createSignedStore, signIpaWithCert } = require('./cert-tools');
 
 const ROOT = path.resolve(__dirname, '..');
 const RUN = path.join(ROOT, 'run.sh');
@@ -67,6 +68,7 @@ fs.mkdirSync(SESSIONS_ROOT, { recursive: true, mode: 0o700 });
 const anisetteMgr = createAnisetteManager({ rootDir: ROOT, binPath: BIN, cacheDir: ANISETTE_CACHE_DIR });
 const acmeMgr = createAcmeManager({ rootDir: ROOT, acmeDir: ACME_DIR });
 const khoindvnChecker = createKhoindvnChecker({ persistDir: PERSIST_DIR });
+const signedIpaStore = createSignedStore();
 
 // ---- Utilitaires fichiers / JSON atomique ----
 function writeJsonAtomic(filePath, data) {
@@ -1112,6 +1114,64 @@ const server = http.createServer(async (req, res) => {
           error: 'Impossible de vérifier khoindvn.io.vn pour le moment : ' + (e && e.message ? e.message : 'erreur réseau'),
         });
       }
+    }
+
+    // 1c. Outil 1 : Inspecteur .p12 / .mobileprovision / .zip + OCSP Apple en direct (aucune persistance)
+    if (method === 'POST' && url.pathname === '/api/tools/inspect') {
+      const { fields, files } = await parseMultipart(req, 12 * 1024 * 1024);
+      const result = await inspectCertificateFiles({
+        p12Buf: files.p12 ? files.p12.buffer : null,
+        profileBuf: files.profile ? files.profile.buffer : null,
+        zipBuf: files.zip ? files.zip.buffer : null,
+        password: fields.password || '',
+        persistDir: PERSIST_DIR,
+      });
+      return json(res, 200, result);
+    }
+
+    // 1d. Outil 2 : Signeur d'IPA temporaire (plumesign) -> IPA signée + lien OTA itms-services://
+    if (method === 'POST' && url.pathname === '/api/tools/sign') {
+      const { fields, files } = await parseMultipart(req, 120 * 1024 * 1024);
+      const result = await signIpaWithCert({
+        p12Buf: files.p12 ? files.p12.buffer : null,
+        profileBuf: files.profile ? files.profile.buffer : null,
+        zipBuf: files.zip ? files.zip.buffer : null,
+        ipaBuf: files.ipa ? files.ipa.buffer : null,
+        password: fields.password || '',
+        customBundleId: fields.customBundleId || '',
+        customName: fields.customName || '',
+        binPath: BIN,
+        signedStore: signedIpaStore,
+      });
+      const base = publicBase(req);
+      const downloadUrl = base + '/api/tools/signed/' + result.token + '/app.ipa';
+      const manifestUrl = base + '/api/tools/signed/' + result.token + '/manifest.plist';
+      const otaUrl = 'itms-services://?action=download-manifest&url=' + encodeURIComponent(manifestUrl);
+      return json(res, 200, Object.assign(result, { downloadUrl, manifestUrl, otaUrl }));
+    }
+
+    // 1e. Téléchargement OTA manifest.plist et IPA signée temporaire (15 min max)
+    const signedMatch = method === 'GET' && url.pathname.match(/^\/api\/tools\/signed\/([0-9a-f]{32})\/(manifest\.plist|app\.ipa)$/);
+    if (signedMatch) {
+      const entry = signedIpaStore.get(signedMatch[1]);
+      if (!entry) {
+        return send(res, 404, 'text/plain; charset=utf-8', 'Lien de téléchargement expiré ou introuvable (valable 15 min).');
+      }
+      if (signedMatch[2] === 'manifest.plist') {
+        const ipaUrl = publicBase(req) + '/api/tools/signed/' + entry.token + '/app.ipa';
+        return send(res, 200, 'application/xml; charset=utf-8', signedIpaStore.buildOtaManifest(entry, ipaUrl));
+      }
+      const safeName = String(entry.name || 'wvx-signed').replace(/[^A-Za-z0-9._-]/g, '_') + '.ipa';
+      res.writeHead(200, {
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': String(entry.sizeBytes),
+        'Content-Disposition': 'attachment; filename="' + safeName + '"',
+        'Cache-Control': 'no-store',
+        'X-Robots-Tag': 'noindex',
+      });
+      if (isHead) return res.end();
+      fs.createReadStream(entry.ipaPath).pipe(res);
+      return;
     }
 
     // 2. Callback UDID iOS (sans cookie — authentifié par sid + nonce à usage unique)
