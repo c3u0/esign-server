@@ -12,3 +12,4 @@ web/token.txt
 .git/
 __pycache__/
 *.pyc
+cache/

@@ -9,16 +9,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
+COPY web/package.json web/package-lock.json /app/web/
+RUN cd /app/web && npm ci --omit=dev --no-audit --no-fund
+
 COPY bin/ /app/bin/
 COPY run.sh /app/run.sh
 COPY web/ /app/web/
 RUN chmod +x /app/run.sh /app/bin/plumesign /app/bin/esign-export \
-    && mkdir -p /app/sessions /app/data /app/out
+    && mkdir -p /app/sessions /app/data /app/data/acme /app/out /app/cache/anisette
 
 ENV HOST=0.0.0.0 \
     PORT=10000 \
     PUBLIC_ACCESS=1 \
     PUBLIC_URL=https://esign-proxy.sarhan85.workers.dev \
+    ACME_EMAIL=sarhan85@mail.grokbot.com \
     MAX_CONCURRENT_JOBS=5 \
     SESSION_TTL_MIN=45 \
     LANG=C.UTF-8

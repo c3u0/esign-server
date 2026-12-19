@@ -11,3 +11,4 @@ web/token.txt
 *.log
 __pycache__/
 *.pyc
+cache/

@@ -5,6 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { spawn, execFileSync } = require('child_process');
+const { createAnisetteManager } = require('./anisette');
+const { createAcmeManager } = require('./acme');
 
 const ROOT = path.resolve(__dirname, '..');
 const RUN = path.join(ROOT, 'run.sh');
@@ -21,6 +23,9 @@ const SID_RE = /^[0-9a-f]{48}$/;
 // Nettoyage des anciennes sessions au démarrage du conteneur
 try { fs.rmSync(SESSIONS_ROOT, { recursive: true, force: true }); } catch (_) {}
 fs.mkdirSync(SESSIONS_ROOT, { recursive: true, mode: 0o700 });
+
+const anisetteMgr = createAnisetteManager({ rootDir: ROOT, binPath: BIN });
+const acmeMgr = createAcmeManager({ rootDir: ROOT });
 
 // ---- Gestion des sessions isolées ----
 const sessions = new Map(); // sid -> Session
@@ -286,6 +291,9 @@ function friendlyError(logLines, code) {
   if (/locked|disabled|suspended/i.test(joined)) {
     return 'Compte Apple verrouillé ou restreint. Déverrouille-le sur iforgot.apple.com puis réessaie.';
   }
+  if (/Anisette error|Provisioning socket|Anisette server error|502 Bad Gateway/i.test(joined)) {
+    return 'Serveur technique Apple (Anisette) temporairement indisponible malgré la bascule automatique. Réessaie dans quelques instants.';
+  }
   return `La génération a échoué (code ${code}). Ouvre le journal en direct ci-dessous pour le détail.`;
 }
 
@@ -329,6 +337,8 @@ function startJob(session, { appleId, password, udid, bundleId, force, revoke, p
     APPLE_PASSWORD: password,
     UDID: udid,
     BUNDLE_ID: bundleId,
+    ANISETTE_SERVERS: anisetteMgr.getOrderedServers().join(','),
+    ANISETTE_CACHE_DIR: anisetteMgr.cacheDir,
   };
   if (revoke) env.ALLOW_REVOKE = '1';
 
@@ -525,6 +535,16 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
 
   try {
+    // 0. Challenge ACME HTTP-01 (Let's Encrypt) pour signer le profil .mobileconfig
+    if (method === 'GET' && url.pathname.startsWith('/.well-known/acme-challenge/')) {
+      const token = url.pathname.slice('/.well-known/acme-challenge/'.length);
+      const keyAuth = acmeMgr.getChallenge(token);
+      if (keyAuth) {
+        return send(res, 200, 'text/plain; charset=utf-8', keyAuth);
+      }
+      return send(res, 404, 'text/plain; charset=utf-8', 'Challenge introuvable.');
+    }
+
     // 1. Santé publique (aucune donnée personnelle ni identifiant de session)
     if (method === 'GET' && url.pathname === '/api/health') {
       let disk = null;
@@ -535,7 +555,7 @@ const server = http.createServer(async (req, res) => {
           totalGo: +(s.blocks * s.bsize / 1e9).toFixed(2),
         };
       } catch (_) {}
-      return json(res, 200, {
+      return json(res, 200, Object.assign({
         ok: true,
         uptimeSec: Math.round(process.uptime()),
         pid: process.pid,
@@ -543,7 +563,8 @@ const server = http.createServer(async (req, res) => {
         activeJobs: activeJobsCount(),
         maxConcurrentJobs: MAX_CONCURRENT_JOBS,
         disk,
-      });
+        anisette: anisetteMgr.getHealth(),
+      }, acmeMgr.getHealth()));
     }
 
     // 2. Callback UDID iOS (sans cookie — authentifié par sid + nonce à usage unique)
@@ -603,8 +624,10 @@ const server = http.createServer(async (req, res) => {
       const n = crypto.randomBytes(18).toString('base64url');
       session.udidNonces.set(n, Date.now() + 15 * 60 * 1000);
       const cb = `${publicBase(req)}/udid/callback?sid=${encodeURIComponent(session.sid)}&n=${encodeURIComponent(n)}`;
-      return send(res, 200, 'application/x-apple-aspen-config', mobileconfig(cb), {
+      const result = acmeMgr.signMobileconfig(mobileconfig(cb));
+      return send(res, 200, 'application/x-apple-aspen-config', result.body, {
         'Content-Disposition': 'attachment; filename="esign-udid.mobileconfig"',
+        'X-Mobileconfig-Signed': result.signed ? 'true' : 'false',
       });
     }
 
@@ -754,4 +777,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`ESign multi-user server listening on http://${HOST}:${PORT} (max ${MAX_CONCURRENT_JOBS} concurrent jobs, TTL ${SESSION_TTL_MIN}m)`);
+  anisetteMgr.startBackground();
+  acmeMgr.startBackground();
 });
